@@ -75,6 +75,24 @@ node risk-fork/hackathon/scripts/build-release-artifacts.mjs
 
 Do not reuse an output directory. The builder never overwrites an artifact.
 
+## Check independently obtained pins without running the kit
+
+Run the following from a trusted source checkout, **not from the downloaded kit**:
+
+```text
+node risk-fork/hackathon/scripts/verify-release-pins.mjs ABSOLUTE_ARTIFACT_DIR SOURCE_COMMIT BUILD_MANIFEST_SHA256
+```
+
+Supply the full 40-character commit and 64-character SHA-256 of the exact
+`.build.json` bytes, both lowercase, from an independently trusted build or
+release record. A digest computed from the download itself is not a trust
+anchor. If either pin is unavailable, stop before running an untrusted kit.
+The command checks both pins and the bound ZIP, checksum and SBOM records.
+It prints a JSON receipt without extracting, importing or executing the kit.
+It does not verify a signature or authorize publication. Keep the artifacts
+in a directory other processes cannot modify; the result describes bytes
+observed now, not paths that may be replaced before a later check.
+
 ## Fresh-extraction verification
 
 The verifier checks the external build manifest, checksum, SPDX SBOM, canonical ZIP structure, internal file manifest, offline runtime suite, cleanup, and a real JSON-RPC/MCP exchange over stdio.
@@ -109,7 +127,7 @@ The conformance record proves the included minimal client completed MCP initiali
 Publishing is a separate owner-controlled decision. Before any GitHub Release or npm publication:
 
 1. select one exact signed commit and require all ordinary Risk Fork and release-candidate checks to pass on that commit;
-2. download the CI artifact and independently match the ZIP checksum and build manifest to that commit;
+2. obtain both pins independently, then run the read-only pin check above on the downloaded CI artifact before fresh extraction;
 3. review the SPDX SBOM, `LICENSE`, `NOTICE`, and claim boundary;
 4. record a release decision and obtain explicit repository-owner authorization;
 5. create a non-production prerelease first; and
