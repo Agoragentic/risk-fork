@@ -17,8 +17,8 @@ const manifestDigest = '644386e95878db45b03ff9e010b3f284ed350c9c647673f32b4fcea8
 const gatewayDigest = 'sha256:7add1f82a164693fec07b9aecb97c25a5505ac0ff516d47d8603a975126f4de8';
 // Reviewed 2.64.0 migration retains the package file allowlist and optional
 // peer boundary. Demo and managed-runtime implementation remain checkout-only.
-const standalonePackageDigest = '6494c125594a72c1d097b445a2d8b84c21f1d5bce402d5f877ba0363e637d0eb';
-const standaloneLockDigest = '3c9e859312d7dbe8552469fb9c40131d492a32df3f2ac900fd79e08bd48a86b1';
+const standalonePackageDigest = 'b9099b5f495b65e88d14b0b1397c5ed8a121d607f87c0732426089a00a58c1be';
+const standaloneLockDigest = '75c078d1c49a43f8cf7f3ab0bc92dc9cbc7265cd67957ad2c75ea43a54e5c708';
 const recursiveRoots = ['risk-fork/src', 'risk-fork/e2b-template', 'risk-fork/ops/postgres', 'transaction-assurance/src'];
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
@@ -119,6 +119,15 @@ async function sourceCopy(t) {
   return root;
 }
 
+function verifyDevHttpClient(pkg, lock) {
+  const client = lock.packages['node_modules/undici'];
+  assert.equal(Object.hasOwn(pkg.dependencies, 'undici'), false, 'Undici is not a production dependency');
+  assert.equal(pkg.devDependencies.undici, client.version, 'the direct dev dependency is exactly pinned');
+  assert.equal(lock.packages[''].devDependencies.undici, client.version);
+  assert.equal(client.dev, true, 'production-only installs must omit Undici');
+  assert.equal(client.engines.node, '>=20.18.1', 'preserve the reviewed Node 20 development floor');
+}
+
 async function verifyStandalonePackage(root) {
   const bytes = await exactFile(root, 'risk-fork/package.json');
   assert.equal(hash(bytes), standalonePackageDigest, 'standalone package change needs explicit compatibility review');
@@ -127,6 +136,7 @@ async function verifyStandalonePackage(root) {
   const pkg = JSON.parse(bytes);
   const lock = JSON.parse(lockBytes);
   assert.deepEqual(lock.packages[''].dependencies, pkg.dependencies);
+  verifyDevHttpClient(pkg, lock);
   assert.equal(pkg.dependencies.pg, '8.23.1');
   assert.equal(pkg.peerDependencies.e2b, '2.64.0');
   assert.deepEqual(pkg.peerDependenciesMeta.e2b, { optional: true });
@@ -151,6 +161,17 @@ test('historical E2B schema bytes retain their original qualification identities
     const bytes = await exactFile(standalone, `risk-fork/schema/${name}`);
     assert.equal(hash(bytes), digest, `historical schema changed: ${name}`);
   }
+});
+
+test('refreshing package pins cannot silently raise the dev floor or promote the HTTP test client', async () => {
+  const pkg = JSON.parse(await exactFile(standalone, 'risk-fork/package.json'));
+  const lock = JSON.parse(await exactFile(standalone, 'risk-fork/package-lock.json'));
+  verifyDevHttpClient(pkg, lock);
+  const newFloor = structuredClone(lock);
+  newFloor.packages['node_modules/undici'].engines.node = '>=22.19.0';
+  assert.throws(() => verifyDevHttpClient(pkg, newFloor), /development floor/);
+  const promoted = { ...pkg, dependencies: { ...pkg.dependencies, undici: pkg.devDependencies.undici } };
+  assert.throws(() => verifyDevHttpClient(promoted, lock), /not a production dependency/);
 });
 
 test('a lock-only dependency change requires renewed compatibility review', async (t) => {
