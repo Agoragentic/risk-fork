@@ -16,9 +16,9 @@ not install the optional peer automatically. Hosts choosing E2B must install the
 exact SDK on a supported runtime, audit their actual full dependency graph, and
 establish their own signed exact-byte closure binding.
 
-The provider-free HTTP-refusal tests explicitly pin `undici@7.30.1` as a
-development-only dependency rather than relying on the removed E2B transitive
-dependency. Running this development test graph requires Node >=20.18.1; the
+The provider-free HTTP-refusal tests explicitly pin `undici@7.30.2` as a
+development-only dependency, independent of the optional E2B SDK qualification
+graph. Running this development test graph requires Node >=20.18.1; the
 core production runtime remains Node >=20 and does not install Undici.
 
 ## Exact 2.64.0 dependency closure
