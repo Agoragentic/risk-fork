@@ -396,6 +396,29 @@ export async function finalizeReleaseArtifactDirectory({ build, outputBase } = {
 }
 
 export async function verifyReleaseArtifactSet({ artifactDirectory } = {}) {
+  return inspectReleaseArtifactSet(artifactDirectory, null);
+}
+
+// The operator route cannot fall back to structural-only verification.
+export async function verifyPinnedReleaseArtifactSet({ artifactDirectory, sourceCommit, buildManifestSha256 } = {}) {
+  exactCommit(sourceCommit);
+  if (typeof buildManifestSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(buildManifestSha256)) {
+    throw new Error('Expected build manifest digest must be an exact lowercase SHA-256');
+  }
+  const verified = await inspectReleaseArtifactSet(artifactDirectory, { sourceCommit, buildManifestSha256 });
+  return Object.freeze({
+    schema: 'agoragentic.risk-fork.release-pin-preflight.v1',
+    source_commit: verified.source_commit,
+    build_manifest_sha256: verified.build_manifest_sha256,
+    zip_sha256: verified.zip_sha256,
+    pins_matched: true,
+    artifact_executed: false,
+    signature_verified: false,
+    publication_authorized: false,
+  });
+}
+
+async function inspectReleaseArtifactSet(artifactDirectory, pins) {
   if (typeof artifactDirectory !== 'string' || !path.isAbsolute(artifactDirectory)) {
     throw new TypeError('artifactDirectory must be an explicit absolute path');
   }
@@ -423,7 +446,14 @@ export async function verifyReleaseArtifactSet({ artifactDirectory } = {}) {
   const buildNames = names.filter((name) => name.endsWith('.build.json'));
   if (buildNames.length !== 1) throw new Error('Release directory must contain exactly one build manifest');
   const buildBytes = await readBounded(path.join(directory, buildNames[0]));
+  const buildDigest = sha256(buildBytes);
+  if (pins && buildDigest !== pins.buildManifestSha256) {
+    throw new Error('Release build manifest does not match the expected SHA-256');
+  }
   const build = JSON.parse(buildBytes.toString('utf8'));
+  if (pins && build?.source_commit !== pins.sourceCommit) {
+    throw new Error('Release build manifest does not match the expected source commit');
+  }
   assertExactObjectKeys(build, [
     'schema',
     'banner',
@@ -551,7 +581,7 @@ export async function verifyReleaseArtifactSet({ artifactDirectory } = {}) {
     zip_bytes: build.zip.bytes,
     internal_manifest_sha256: build.zip.internal_manifest_sha256,
     internal_manifest_bytes: build.zip.internal_manifest_bytes,
-    build_manifest_sha256: sha256(buildBytes),
+    build_manifest_sha256: buildDigest,
     sbom_path: path.join(directory, build.sbom.filename),
     sbom_sha256: build.sbom.sha256,
     checksum_sha256: build.checksum.sha256,

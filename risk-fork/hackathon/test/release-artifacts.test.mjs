@@ -13,6 +13,7 @@ import {
   finalizeReleaseArtifactDirectory,
   npmPackagePurl,
   RELEASE_ARTIFACT_SCHEMA,
+  verifyPinnedReleaseArtifactSet,
   verifyReleaseArtifactSet,
   verifyReleaseSbomAgainstKit,
   writeReleaseSidecars,
@@ -90,6 +91,32 @@ test('release verifier honors an optional exact source SHA trust anchor', async 
   assert.equal(unset.ok, false, 'the deliberately incomplete fixture must fail after structural verification');
   assert.match(unset.stderr, /Offline-kit manifest schema is unsupported/);
   await assert.rejects(readFile(unset.extraction), { code: 'ENOENT' });
+});
+
+test('pinned preflight requires both trust inputs and never needs to extract or execute the kit', async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'risk-fork-pin-check-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const artifactDirectory = await makeVerifierFixture(root);
+  const before = (await readdir(artifactDirectory)).sort();
+  const buildPath = path.join(artifactDirectory, before.find((name) => name.endsWith('.build.json')));
+  const build = await readFile(buildPath);
+  const digest = createHash('sha256').update(build).digest('hex');
+  const pins = { artifactDirectory, sourceCommit: SOURCE_COMMIT, buildManifestSha256: digest };
+  const script = fileURLToPath(new URL('../scripts/verify-release-pins.mjs', import.meta.url));
+  const cli = (...args) => execFileAsync(process.execPath, [script, ...args], { cwd: root, timeout: 15_000 });
+  await assert.rejects(cli(artifactDirectory, SOURCE_COMMIT), /Usage:/);
+  await assert.rejects(cli(artifactDirectory, SOURCE_COMMIT, digest.toUpperCase()), /lowercase SHA-256/);
+  await assert.rejects(cli(artifactDirectory, 'b'.repeat(40), digest), /expected source commit/);
+  const { stdout } = await cli(artifactDirectory, SOURCE_COMMIT, digest);
+  assert.deepEqual(JSON.parse(stdout), {
+    schema: 'agoragentic.risk-fork.release-pin-preflight.v1',
+    source_commit: SOURCE_COMMIT, build_manifest_sha256: digest, zip_sha256: JSON.parse(build).zip.sha256,
+    pins_matched: true, artifact_executed: false, signature_verified: false, publication_authorized: false,
+  });
+  assert.deepEqual((await readdir(artifactDirectory)).sort(), before);
+  // Check the retained digest before even parsing changed manifest bytes.
+  await writeFile(buildPath, 'not a manifest');
+  await assert.rejects(verifyPinnedReleaseArtifactSet(pins), /expected SHA-256/);
 });
 
 test('release envelope binds ZIP, checksum, SPDX SBOM, and exact source commit', async (t) => {
@@ -236,6 +263,10 @@ test('release envelope binds ZIP, checksum, SPDX SBOM, and exact source commit',
   );
   const rehashedForgery = await verifyReleaseArtifactSet({ artifactDirectory });
   assert.equal(rehashedForgery.verified, true, 'header/hash verification alone should see the regression fixture');
+  await assert.rejects(
+    verifyPinnedReleaseArtifactSet({ artifactDirectory, sourceCommit: SOURCE_COMMIT, buildManifestSha256: verified.build_manifest_sha256 }),
+    /expected SHA-256/,
+  );
   await assert.rejects(
     verifyReleaseSbomAgainstKit({
       sbomPath: rehashedForgery.sbom_path,
