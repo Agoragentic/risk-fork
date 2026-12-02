@@ -92,9 +92,9 @@ historical schema checks. Integrations remains the hosted compatibility source;
 this alignment does not redirect a consumer to the standalone repository or
 establish a release, deployment or live-provider qualification.
 
-The current compatibility fixture follows the subsequent typed SDK-error
-boundary in Integrations PR #607 at
-`cb8ddc13abffba4dc688be89a174e4c6874179af`. The existing owning generator must
+The current compatibility fixture follows the bounded cleanup worker in
+Integrations PR #610 (including cancellation/source-pin changes from #608) at
+`c0d0718a82c725ea5d258ee4f0945267851c7e83`. The existing owning generator must
 reproduce that revision's artifact without refreshing source pins; exact shared
 inventory and tamper-refusal tests remain mandatory. The separate standalone
 package graph remains an explicit exception. This is still a compatibility

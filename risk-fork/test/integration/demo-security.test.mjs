@@ -8,8 +8,8 @@ import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 
 const checkout = process.env.RISK_FORK_UPSTREAM_CHECKOUT;
-if (!checkout || !path.isAbsolute(checkout)) throw new Error('Set RISK_FORK_UPSTREAM_CHECKOUT to an exact upstream cb8ddc13abffba4dc688be89a174e4c6874179af checkout');
-assert.equal(execFileSync('git', ['-C', checkout, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), 'cb8ddc13abffba4dc688be89a174e4c6874179af', 'exact upstream checkout required');
+if (!checkout || !path.isAbsolute(checkout)) throw new Error('Set RISK_FORK_UPSTREAM_CHECKOUT to an exact upstream c0d0718a82c725ea5d258ee4f0945267851c7e83 checkout');
+assert.equal(execFileSync('git', ['-C', checkout, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), 'c0d0718a82c725ea5d258ee4f0945267851c7e83', 'exact upstream checkout required');
 execFileSync('git', ['-C', checkout, 'diff', '--quiet', 'HEAD', '--', 'risk-fork/src', 'risk-fork/hackathon/src/security.mjs']);
 const source = path.join(checkout, 'risk-fork/hackathon/src/security.mjs');
 assert.equal(createHash('sha256').update(await readFile(source)).digest('hex'), 'f17d610c83428cfa1411576465c5be499de9eae866318d4432bd70e043a9c933');

@@ -70,6 +70,78 @@ network disabled and observes its disposable process-tree cleanup. A standalone
 checkout without that exact supplied runtime cannot run this integration route.
 
 This primitive does not migrate the live-qualification CLI. That separate repair
-still needs process-bound request cancellation/deadlines, exact worker/Node/SDK
-intent binding and bounded cleanup-only recovery after an uncertain allocation.
+still needs exact worker/Node/SDK intent binding and bounded cleanup-only recovery
+after an uncertain allocation, then qualification of the assembled CLI route.
 The existing live source controls and production holds remain unchanged.
+
+## Per-call lifecycle cancellation
+
+The private facade accepts only `signal` and `requestTimeoutMs` as transport
+options for create, get-info, static/instance kill, lease changes and pagination.
+Signals remain in the parent; the worker receives only a validated numeric
+request timeout alongside its existing closed provider payload. A call cannot
+increase the boundary's configured deadline. Pagination retains both the list
+and page cancellation signals, takes the tighter timeout and bounds opening plus
+fetching within each page call's parent deadline. As in the pinned SDK, the
+timeout is per request, not the paginator's total lifetime; a caller-owned signal
+must bound a whole multi-page operation. Explicit paginator close accepts its own
+transport options so it need not reuse an already-cancelled listing signal.
+
+An already-aborted call dispatches nothing. Cancellation after dispatch retires
+the entire SDK worker and rejects outstanding requests; an entered effect stays
+unknown and cannot be replayed. Settled calls remove their abort listeners.
+Cancellation while a file stream is still opening also retires the worker;
+after opening, the existing bounded cursor cancellation remains in use. Process
+exit is not proof of remote sandbox absence or whole-tree cleanup. Cancellation
+alone does not start recovery or grant operational authorization.
+
+## Exact private worker-source pin
+
+Private host preparation can obtain the SHA-256 of the exact serialized eval
+payload and supply it as `workerSourceHash`. The factory captures those bytes
+once and checks an explicitly supplied pin before reading the provider-key
+property. The child checks its actual Node eval argument before runtime or SDK
+import, and the parent checks the authenticated startup echo. The SDK's existing
+three-field inspection result and public package exports remain unchanged.
+
+This is consistency checking within a trusted parent/worker route, not independent
+host attestation: malicious replacement code could remove its own check. A
+computed hash is not approval. Omission remains compatible with existing private
+callers; a future live route must require an independently approved pin together
+with the exact Node, runtime and SDK bindings in its one-use intent before any
+credential release. Raw-source and generated-bundle serialization can differ, so
+derive and review the pin for the actual selected route. This prerequisite does
+not migrate the current live CLI, authorize provider access or qualify production.
+
+## Restricted cleanup worker primitive
+
+The private process factory accepts an optional closed `cleanupScope`. Its
+detached snapshot binds a caller-supplied attempt-intent hash, run hash, exact
+template, the two fixed live-qualification metadata fields, exact SDK closure,
+known sandbox IDs and previously attempted kill IDs. Cleanup requires an explicit
+worker-source pin as well as the existing Node/runtime pins. Malformed scope or
+lifetime is rejected before provider-key property access; the worker independently
+validates the scope and SDK closure before SDK import, then echoes the scope hash.
+
+This worker exposes only `getInfo`, `kill` and `listExact`, and its wire dispatcher
+also denies allocation, arbitrary listing, commands, files and lease extension.
+Inspection is limited to known IDs or IDs admitted by a complete exact-metadata
+listing. Each kill reserves its ID before awaiting a fresh identity/metadata check,
+then rechecks the monotonic budget immediately before the provider mutation.
+Previously attempted IDs cannot be killed again, including concurrent attempts.
+False acknowledgements, mismatches, timeouts and failures never establish cleanup.
+
+The local recovery budget is at most 60 seconds and 128 worker requests, with at
+most 1,000 retained IDs. Each exact listing allows at most ten pages and 1,000
+entries. A scope mismatch, duplicate or truncated listing fails as unknown; partial
+discoveries do not grant new ID capabilities. These limits do not extend any remote
+sandbox TTL. A complete empty listing or typed absence is still only an observation,
+not independent absence verification or finalized provider-cost evidence.
+
+This is a source-only primitive, not the live CLI migration. Its intent hash is a
+caller-provided binding, not proof of a persisted one-use claim. The forthcoming
+composition must derive this entire scope from the exact persisted versioned intent,
+require approved worker/Node/runtime/SDK pins before credential release, observe
+primary-worker retirement, and permit at most one restricted recovery worker without
+another allocation claim. That orchestration, full-route qualification and separate
+provider authorization remain outstanding. Hosted execution stays default-off.
