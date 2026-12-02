@@ -8,8 +8,8 @@ import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 
 const bundle = process.env.RISK_FORK_HOSTED_BUNDLE;
-if (!bundle || !path.isAbsolute(bundle)) throw new Error('Set RISK_FORK_HOSTED_BUNDLE to the exact artifact from upstream commit 74e186539222c3e6ee84590e067c8784fcbddd94');
-assert.equal(createHash('sha256').update(await readFile(bundle)).digest('hex'), '076fc71e98e9357f535e3adb261c68a41811256c8564c67209f88a2bd71226ae', 'upstream artifact pin');
+if (!bundle || !path.isAbsolute(bundle)) throw new Error('Set RISK_FORK_HOSTED_BUNDLE to the exact artifact from upstream commit cb8ddc13abffba4dc688be89a174e4c6874179af');
+assert.equal(createHash('sha256').update(await readFile(bundle)).digest('hex'), '9edebb6e34b5c475ae360a69b37196d1a8304afd5a0b8e1accf75976b078ab95', 'upstream artifact pin');
 const hosted = await import(pathToFileURL(bundle).href);
 test('hosted bundle rejects unbound ancestor optional before evaluation', async (t) => {
   const root = await mkdtemp(path.join(await realpath(os.tmpdir()), 'risk-fork-hosted-consumer-'));

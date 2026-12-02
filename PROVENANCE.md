@@ -20,7 +20,7 @@ The existing integrations mirror remains unchanged. The hosted builder's reposit
 
 ## E2B 2.64.0 compatibility-source alignment
 
-The current E2B migration adopts the shared public runtime and historical v2
+The original E2B migration adopted the shared public runtime and historical v2
 verification exports already reviewed in Integrations PR #571 and merged at
 `74e186539222c3e6ee84590e067c8784fcbddd94`. Initial export and import revisions
 above remain historical lineage anchors. Existing exact-byte consumer tests now
@@ -28,3 +28,14 @@ qualify 54 shared files against that immutable owning source and its existing
 hosted integrity manifest/bundle. Historical v1/v2 schema bytes are retained.
 This follows the existing integrations consumer; it does not switch any hosted
 consumer to this standalone repository, publish a package or qualify a runtime.
+
+## Typed SDK-error boundary follow-up
+
+The shared private SDK process and its source-only verification fixtures now
+follow Integrations PR #607, merged at
+`cb8ddc13abffba4dc688be89a174e4c6874179af`. Exact compatibility tests pin that
+revision's existing hosted manifest and artifact and retain the 54-file shared
+inventory. The standalone package and PostgreSQL dependency differences remain
+explicitly pinned exceptions; earlier export/import/migration revisions above
+remain historical lineage. Worker-scoped typed absence errors do not establish
+provider cleanup, live CLI migration, consumer cutover or production readiness.
