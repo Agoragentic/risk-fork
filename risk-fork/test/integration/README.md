@@ -1,7 +1,7 @@
 # Separately supplied upstream integrations
 
 With `RISK_FORK_UPSTREAM_CHECKOUT` set to the canonical absolute checkout of
-`c0d0718a82c725ea5d258ee4f0945267851c7e83`, run from the repository root:
+`d34ed19818cc6426cc500d65e0fc7821fa4f00e0`, run from the repository root:
 
 ```sh
 node --test risk-fork/test/integration/compatibility-source.test.mjs
@@ -30,7 +30,7 @@ writes an active client configuration. The standalone gateway default remains
 absent; this is evidence for the explicit-gateway review workflow, not an
 installation, host isolation or activation proof.
 
-The standalone core test suite excludes demo and hosted code. To run the demo-only security assertion, set `RISK_FORK_UPSTREAM_CHECKOUT` to an absolute checkout of public upstream commit `c0d0718a82c725ea5d258ee4f0945267851c7e83` and run `npm run test:integration:demo`. The test verifies the exact security-module SHA-256 before import; It also checks the checkout commit and requires the imported core source and demo module to match HEAD.
+The standalone core test suite excludes demo and hosted code. To run the demo-only security assertion, set `RISK_FORK_UPSTREAM_CHECKOUT` to an absolute checkout of public upstream commit `d34ed19818cc6426cc500d65e0fc7821fa4f00e0` and run `npm run test:integration:demo`. The test verifies the exact security-module SHA-256 before import; It also checks the checkout commit and requires the imported core source and demo module to match HEAD.
 
 To run the hosted-consumer regression, provide the absolute `RISK_FORK_HOSTED_BUNDLE` artifact from the same commit and run `npm run test:integration:hosted`. The test verifies the exact artifact SHA-256 before import. Hosted source and bundles are not included in this candidate. These explicit commands fail if their inputs are unavailable; neither test is counted as a standalone core test. No provider call is needed.
 
@@ -53,7 +53,7 @@ extra and redirected runtime inputs and rewritten manifests still fail. No
 owning manifest or bundle was regenerated with new source pins for this change,
 and the hosted consumer continues to use Integrations rather than standalone.
 
-The current fixture advances to the bounded cleanup worker merged in
+The prior fixture advanced to the bounded cleanup worker merged in
 Integrations PR #610 at `c0d0718a82c725ea5d258ee4f0945267851c7e83`, including
 the cancellation and exact-source pin changes from #608.
 Its unchanged owning generator reproduces runtime artifact
@@ -62,5 +62,13 @@ without refreshing source pins; the manifest digest is
 `8d41d347f1af35ee4b25248da1b9c140aede9736e60ab5340f8b37e9add6a941`.
 All 54 shared files, package/lock exceptions and negative tamper checks remain
 required. The independently pinned gateway and demo security bytes are unchanged.
-This reconciliation does not import hosted packaging, redirect its consumer,
+That reconciliation did not import hosted packaging, redirect its consumer,
 migrate the live CLI or authorize provider use.
+
+The current fixture pins Integrations PR #611 at
+`d34ed19818cc6426cc500d65e0fc7821fa4f00e0`. Five checkout-only CLI/qualification
+files are mirrored byte-for-byte, with the same LF launcher checkout policy.
+The runtime artifact, manifest, 54-file runtime inventory, gateway/demo digests
+and standalone package exceptions above are unchanged. The new CLI's one-use v2
+intent and restricted SDK recovery remain source-only; its provider-free tests
+do not establish live E2B qualification, consumer cutover or operational authority.

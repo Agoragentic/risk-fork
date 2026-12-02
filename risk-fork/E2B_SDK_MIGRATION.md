@@ -92,13 +92,19 @@ historical schema checks. Integrations remains the hosted compatibility source;
 this alignment does not redirect a consumer to the standalone repository or
 establish a release, deployment or live-provider qualification.
 
-The current compatibility fixture follows the bounded cleanup worker in
+The prior compatibility fixture followed the bounded cleanup worker in
 Integrations PR #610 (including cancellation/source-pin changes from #608) at
 `c0d0718a82c725ea5d258ee4f0945267851c7e83`. The existing owning generator must
 reproduce that revision's artifact without refreshing source pins; exact shared
 inventory and tamper-refusal tests remain mandatory. The separate standalone
 package graph remains an explicit exception. This is still a compatibility
-mirror, not hosted consumer cutover or migration of the live qualification CLI.
+mirror, not hosted consumer cutover.
+
+The current fixture pins Integrations PR #611 at
+`d34ed19818cc6426cc500d65e0fc7821fa4f00e0` and mirrors its checkout-only live CLI
+composition and provider-free tests. Runtime artifact/manifest and the closed
+54-file shared inventory are unchanged. Intent-v2 and one restricted recovery
+after primary exit are source controls, not live qualification or activation.
 
 ## December 2 qualification-only tar repair
 

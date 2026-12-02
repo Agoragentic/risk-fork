@@ -33,16 +33,16 @@ consumer to this standalone repository, publish a package or qualify a runtime.
 
 The prior shared private SDK process and its source-only verification fixtures
 followed Integrations PR #607, merged at
-`cb8ddc13abffba4dc688be89a174e4c6874179af`. Exact compatibility tests pin that
-revision's existing hosted manifest and artifact and retain the 54-file shared
+`cb8ddc13abffba4dc688be89a174e4c6874179af`. At that point compatibility tests pinned
+that revision's existing hosted manifest and artifact and retained the 54-file shared
 inventory. The standalone package and PostgreSQL dependency differences remain
 explicitly pinned exceptions; earlier export/import/migration revisions above
 remain historical lineage. Worker-scoped typed absence errors do not establish
 provider cleanup, live CLI migration, consumer cutover or production readiness.
 
-## Bounded cleanup worker alignment
+## Prior bounded cleanup worker alignment
 
-Current shared SDK process, cancellation/source-pin support and cleanup-only
+Shared SDK process, cancellation/source-pin support and cleanup-only
 verification fixtures follow Integrations PRs #608 and #610, with exact merged
 source `c0d0718a82c725ea5d258ee4f0945267851c7e83`. Consumer tests bind that
 revision's existing hosted manifest/artifact and the same 54 shared files. The
@@ -50,3 +50,17 @@ exclusive private temporary-file remediation is included. Historical anchors and
 the standalone package/PostgreSQL exceptions above remain unchanged. The private
 primitive does not itself prove persisted intent, live CLI migration, provider
 qualification or consumer cutover. Hosted packaging is still separately supplied.
+
+## Live CLI composition alignment
+
+Current checkout-only CLI/qualification source follows Integrations PR #611,
+merged at `d34ed19818cc6426cc500d65e0fc7821fa4f00e0`. Five shared files are
+byte-identical, and the Linux launcher retains the same LF checkout policy. The
+closed v2 claim binds exact worker/Node/runtime/SDK/profile before key access;
+one cleanup-only recovery may start only after primary exit is observed.
+The compatibility tests now pin this commit with the unchanged hosted artifact,
+manifest, 54-file runtime inventory, gateway/demo digests and explicit standalone
+package exceptions. Historical source anchors remain intact. No hosted packaging,
+private evidence, credentials or dependencies were imported. This mirrors a
+source-only CLI; it does not demonstrate provider qualification, consumer cutover,
+deployment, release, spend or activation.
