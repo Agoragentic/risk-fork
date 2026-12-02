@@ -83,7 +83,7 @@ Upstream references: [SDK 2.64.0 metadata](https://registry.npmjs.org/e2b/2.64.0
 
 ## Reviewed owning-source alignment
 
-The standalone runtime uses the exact shared source already reviewed and merged
+The original standalone alignment used the exact shared source reviewed and merged
 in Integrations PR #571 at `74e186539222c3e6ee84590e067c8784fcbddd94`.
 The hosted generator reproduces its existing bundle without refreshing reviewed
 source pins. The standalone consumer fixture advances only to that immutable
@@ -91,6 +91,14 @@ owning revision after exact source, generated artifact, tamper refusal and
 historical schema checks. Integrations remains the hosted compatibility source;
 this alignment does not redirect a consumer to the standalone repository or
 establish a release, deployment or live-provider qualification.
+
+The current compatibility fixture follows the subsequent typed SDK-error
+boundary in Integrations PR #607 at
+`cb8ddc13abffba4dc688be89a174e4c6874179af`. The existing owning generator must
+reproduce that revision's artifact without refreshing source pins; exact shared
+inventory and tamper-refusal tests remain mandatory. The separate standalone
+package graph remains an explicit exception. This is still a compatibility
+mirror, not hosted consumer cutover or migration of the live qualification CLI.
 
 ## December 2 qualification-only tar repair
 

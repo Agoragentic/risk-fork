@@ -11,9 +11,9 @@ import { fileURLToPath } from 'node:url';
 
 const standalone = fileURLToPath(new URL('../../../', import.meta.url));
 const checkout = process.env.RISK_FORK_UPSTREAM_CHECKOUT;
-const revision = '74e186539222c3e6ee84590e067c8784fcbddd94';
+const revision = 'cb8ddc13abffba4dc688be89a174e4c6874179af';
 const manifestPath = 'risk-fork-hosted-mcp/integrity-manifest.json';
-const manifestDigest = '644386e95878db45b03ff9e010b3f284ed350c9c647673f32b4fcea855a1835e';
+const manifestDigest = 'b14f7468394f46c76735d551f71590f02a72c5644ae7e83cfdff26072350a196';
 const gatewayDigest = 'sha256:7add1f82a164693fec07b9aecb97c25a5505ac0ff516d47d8603a975126f4de8';
 // Reviewed 2.64.0 migration retains the package file allowlist and optional
 // peer boundary. Demo and managed-runtime implementation remain checkout-only.
