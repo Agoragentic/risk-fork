@@ -29,13 +29,24 @@ hosted integrity manifest/bundle. Historical v1/v2 schema bytes are retained.
 This follows the existing integrations consumer; it does not switch any hosted
 consumer to this standalone repository, publish a package or qualify a runtime.
 
-## Typed SDK-error boundary follow-up
+## Prior typed SDK-error boundary follow-up
 
-The shared private SDK process and its source-only verification fixtures now
-follow Integrations PR #607, merged at
+The prior shared private SDK process and its source-only verification fixtures
+followed Integrations PR #607, merged at
 `cb8ddc13abffba4dc688be89a174e4c6874179af`. Exact compatibility tests pin that
 revision's existing hosted manifest and artifact and retain the 54-file shared
 inventory. The standalone package and PostgreSQL dependency differences remain
 explicitly pinned exceptions; earlier export/import/migration revisions above
 remain historical lineage. Worker-scoped typed absence errors do not establish
 provider cleanup, live CLI migration, consumer cutover or production readiness.
+
+## Bounded cleanup worker alignment
+
+Current shared SDK process, cancellation/source-pin support and cleanup-only
+verification fixtures follow Integrations PRs #608 and #610, with exact merged
+source `c0d0718a82c725ea5d258ee4f0945267851c7e83`. Consumer tests bind that
+revision's existing hosted manifest/artifact and the same 54 shared files. The
+exclusive private temporary-file remediation is included. Historical anchors and
+the standalone package/PostgreSQL exceptions above remain unchanged. The private
+primitive does not itself prove persisted intent, live CLI migration, provider
+qualification or consumer cutover. Hosted packaging is still separately supplied.
