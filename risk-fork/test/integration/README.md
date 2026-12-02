@@ -72,3 +72,39 @@ The runtime artifact, manifest, 54-file runtime inventory, gateway/demo digests
 and standalone package exceptions above are unchanged. The new CLI's one-use v2
 intent and restricted SDK recovery remain source-only; its provider-free tests
 do not establish live E2B qualification, consumer cutover or operational authority.
+
+## Opt-in standalone source-acquisition qualification
+
+The separate `standalone-source-acquisition` CI job exercises the owning hosted
+builder from merged Integrations PR #612 at exact commit
+`958dc6728c80250aedfd3c9c3e199a4bf05cbdb0`. It does not replace the pinned
+`upstream-consumers` lane above. Two sibling checkouts keep dependencies, build
+outputs and the receipt outside the clean standalone source tree. The builder
+receives the exact event commit (`GITHUB_SHA`, the merge candidate for PRs), not
+a moving branch name. No dependencies are installed in that source checkout.
+
+For an equivalent local run, supply a clean absolute standalone checkout and
+its full 40-character HEAD, and a separate checkout of that exact builder:
+
+```sh
+npm --prefix /absolute/integrations/risk-fork-hosted-mcp ci --ignore-scripts --no-audit --no-fund
+cd /absolute/integrations/risk-fork-hosted-mcp
+node scripts/build.mjs --standalone-checkout /absolute/risk-fork --standalone-commit FULL_40_CHARACTER_HEAD
+npm run verify:source
+```
+
+The acquisition itself uses local Git objects, not fetch or package installation.
+CI setup still downloads public source and locked dependencies; it is not a
+network-isolated runner. The job checks the receipt's exact commit/tree, 53
+acquired and 20 retained manifest records, excluded standalone package metadata,
+hosted package/lock digests, unchanged artifact/manifest digests, and all false
+authority/adoption claims. It verifies clean source state, reruns the ordinary
+build and independent source verifier, and exercises the owning acquisition
+denial tests and four critical-guard mutations.
+
+This remains a mixed-source compatibility build: the hosted dependency graph
+keeps `pg@8.16.3`, not standalone `pg@8.23.1`, and MCP/Transaction Assurance
+sources remain in integrations. The default builder and existing consumer
+tests are unchanged. The receipt is local build evidence, not remote provenance,
+a release signature, provider qualification or permission to deploy. No provider
+credentials, allocation, publication, live interception or cutover is enabled.
