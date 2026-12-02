@@ -64,3 +64,24 @@ package exceptions. Historical source anchors remain intact. No hosted packaging
 private evidence, credentials or dependencies were imported. This mirrors a
 source-only CLI; it does not demonstrate provider qualification, consumer cutover,
 deployment, release, spend or activation.
+
+## Opt-in acquisition and PostgreSQL graph alignment
+
+The opt-in standalone acquisition lane now pins merged Integrations PR #613 at
+`2f0f2f05d96202b1f987f7613271b366a9e20df3`. It retains PR #612's exact clean
+Git-checkout acquisition boundary and compares all 20 runtime dependency records
+and their edges against this standalone commit's package/lock bytes. Both graphs
+use `pg@8.23.1`; the PostgreSQL divergence described in the historical consumer
+sections above is not a property of this newer lane. The original `d34ed198`
+compatibility lane and its explicit historical exceptions remain unchanged.
+
+The owning builder regenerates runtime
+`sha256:c3945c9bb6f2b8680852dfc25794b0a27a45879cb0890f3fd0e00801dc8f6ff8`
+and v2 manifest
+`sha256:5bc83873ff5995bc75aeb2caeb1e33beeceded8f40a14afe0f76931043ca996e`.
+Its receipt binds 53 acquired standalone inputs and 20 retained integration
+inputs. Standalone package metadata remains excluded from dependency resolution;
+comparison does not mean adoption of its lockfile or a signed release claim.
+The default source route and compatibility mirror remain in place. No hosted
+package, private wiring, provider authority or operational evidence is imported,
+and no publication, deployment, source-default cutover or activation is enabled.
