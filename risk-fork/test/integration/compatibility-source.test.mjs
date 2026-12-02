@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const standalone = fileURLToPath(new URL('../../../', import.meta.url));
 const checkout = process.env.RISK_FORK_UPSTREAM_CHECKOUT;
-const revision = 'c0d0718a82c725ea5d258ee4f0945267851c7e83';
+const revision = 'd34ed19818cc6426cc500d65e0fc7821fa4f00e0';
 const manifestPath = 'risk-fork-hosted-mcp/integrity-manifest.json';
 const manifestDigest = '8d41d347f1af35ee4b25248da1b9c140aede9736e60ab5340f8b37e9add6a941';
 const gatewayDigest = 'sha256:7add1f82a164693fec07b9aecb97c25a5505ac0ff516d47d8603a975126f4de8';
