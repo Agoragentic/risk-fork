@@ -8,6 +8,10 @@ updates:
     directory: /risk-fork/sdk-qualification
     schedule:
       interval: weekly
+    # Exact SDK pins are part of the signed qualification profile, not an
+    # independently upgradable dev dependency. Security-update eligibility is unchanged.
+    # See risk-fork/sdk-qualification/README.md for the coordinated update path.
+    open-pull-requests-limit: 0
   - package-ecosystem: github-actions
     directory: /
     groups:
