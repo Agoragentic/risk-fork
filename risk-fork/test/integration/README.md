@@ -76,8 +76,8 @@ do not establish live E2B qualification, consumer cutover or operational authori
 ## Opt-in standalone source-acquisition qualification
 
 The separate `standalone-source-acquisition` CI job exercises the owning hosted
-builder from merged Integrations PR #612 at exact commit
-`958dc6728c80250aedfd3c9c3e199a4bf05cbdb0`. It does not replace the pinned
+builder from merged Integrations PR #613 at exact commit
+`2f0f2f05d96202b1f987f7613271b366a9e20df3`. It does not replace the pinned
 `upstream-consumers` lane above. Two sibling checkouts keep dependencies, build
 outputs and the receipt outside the clean standalone source tree. The builder
 receives the exact event commit (`GITHUB_SHA`, the merge candidate for PRs), not
@@ -97,14 +97,19 @@ The acquisition itself uses local Git objects, not fetch or package installation
 CI setup still downloads public source and locked dependencies; it is not a
 network-isolated runner. The job checks the receipt's exact commit/tree, 53
 acquired and 20 retained manifest records, excluded standalone package metadata,
-hosted package/lock digests, unchanged artifact/manifest digests, and all false
+hosted package/lock digests, exact regenerated artifact/manifest digests, and all false
 authority/adoption claims. It verifies clean source state, reruns the ordinary
 build and independent source verifier, and exercises the owning acquisition
-denial tests and four critical-guard mutations.
+denial tests and four critical-guard mutations. It also reads standalone
+package/lock bytes from the exact Git commit and compares all 20 resolved core
+runtime package identities and required/optional dependency edges against the
+hosted lock. Missing, changed, or nested substitutions fail closed; the owning
+hosted dependency-closure tests exercise six such negative cases.
 
-This remains a mixed-source compatibility build: the hosted dependency graph
-keeps `pg@8.16.3`, not standalone `pg@8.23.1`, and MCP/Transaction Assurance
-sources remain in integrations. The default builder and existing consumer
-tests are unchanged. The receipt is local build evidence, not remote provenance,
+This remains a mixed-source compatibility build: both compared runtime graphs
+now use `pg@8.23.1`, but standalone metadata is still excluded from resolution,
+and MCP/Transaction Assurance sources remain in integrations. The default
+builder and historical `d34ed198` consumer tests are unchanged. The receipt is
+local build evidence, not remote provenance,
 a release signature, provider qualification or permission to deploy. No provider
 credentials, allocation, publication, live interception or cutover is enabled.

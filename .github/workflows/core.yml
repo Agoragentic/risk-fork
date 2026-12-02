@@ -274,7 +274,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Agoragentic/agoragentic-integrations
-          ref: 958dc6728c80250aedfd3c9c3e199a4bf05cbdb0
+          ref: 2f0f2f05d96202b1f987f7613271b366a9e20df3
           path: consumer
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -287,7 +287,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 958dc6728c80250aedfd3c9c3e199a4bf05cbdb0
+          test "$(git rev-parse HEAD)" = 2f0f2f05d96202b1f987f7613271b366a9e20df3
           node scripts/build.mjs \
             --standalone-checkout "$GITHUB_WORKSPACE/standalone" \
             --standalone-commit "$GITHUB_SHA" > "$RUNNER_TEMP/risk-fork-acquisition.json"
@@ -315,29 +315,70 @@ jobs:
             path: 'risk-fork/package.json', sha256: hash(git('show', 'HEAD:risk-fork/package.json')),
             pg: '8.23.1', used_for_dependency_resolution: false,
           });
+          const standalonePackage = JSON.parse(git('show', 'HEAD:risk-fork/package.json'));
+          const standaloneLock = JSON.parse(git('show', 'HEAD:risk-fork/package-lock.json'));
+          const hostedPackage = JSON.parse(readFileSync('package.json'));
+          const hostedLock = JSON.parse(readFileSync('package-lock.json'));
+          assert.deepEqual(standalonePackage.dependencies, { ajv: '8.20.0', 'ajv-formats': '3.0.1', pg: '8.23.1' });
+          assert.deepEqual(standaloneLock.packages[''].dependencies, standalonePackage.dependencies);
+          for (const [name, version] of Object.entries(standalonePackage.dependencies)) {
+            assert.equal(hostedPackage.devDependencies[name], version);
+            assert.equal(hostedLock.packages[''].devDependencies[name], version);
+          }
+          function runtimeClosure(lock) {
+            assert.equal(lock.lockfileVersion, 3);
+            const pending = Object.keys(standalonePackage.dependencies).map(name => ({ name, parent: '' }));
+            const records = new Map();
+            while (pending.length) {
+              const { name, parent } = pending.shift();
+              let directory = parent;
+              let key;
+              for (;;) {
+                key = directory ? `${directory}/node_modules/${name}` : `node_modules/${name}`;
+                if (lock.packages[key]) break;
+                assert.notEqual(directory, '', `missing runtime dependency: ${name}`);
+                directory = path.posix.dirname(directory);
+                if (directory === '.') directory = '';
+              }
+              if (records.has(key)) continue;
+              const record = lock.packages[key];
+              assert.equal(record.link, undefined);
+              records.set(key, Object.fromEntries([
+                'version', 'resolved', 'integrity', 'dependencies', 'optionalDependencies',
+                'peerDependencies', 'peerDependenciesMeta',
+              ].map(field => [field, record[field] ?? null])));
+              for (const child of Object.keys({ ...record.dependencies, ...record.optionalDependencies })) {
+                pending.push({ name: child, parent: key });
+              }
+            }
+            return Object.fromEntries([...records].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
+          }
+          const standaloneClosure = runtimeClosure(standaloneLock);
+          assert.equal(Object.keys(standaloneClosure).length, 20);
+          assert.deepEqual(runtimeClosure(hostedLock), standaloneClosure, 'exact standalone runtime closure must match');
           assert.equal(receipt.acquired_sources.length, 53);
           assert.equal(receipt.retained_integration_sources.length, 20);
           assert.deepEqual(receipt.acquired_sources, manifest.reviewed_sources.filter(acquired));
           assert.deepEqual(receipt.retained_integration_sources, manifest.reviewed_sources.filter((record) => !acquired(record)));
           for (const [field, file, expected] of [
-            ['artifact_sha256', 'dist/runtime/index.mjs', 'sha256:468d81dad9bae9a4f810a8acbe5a9c578040cc1b9b02d33de9ebb64ac82dbb4e'],
-            ['manifest_sha256', 'integrity-manifest.json', 'sha256:8d41d347f1af35ee4b25248da1b9c140aede9736e60ab5340f8b37e9add6a941'],
-            ['hosted_package_sha256', 'package.json', 'sha256:5853dfc47c792c4596edf53154db4245e13984d6e22e8649e1f3e499e01afd08'],
-            ['hosted_lock_sha256', 'package-lock.json', 'sha256:242950eed12c17279b5b844ac21b14ee597ee62ba56e4d88addf55f4cbdbfe70'],
+            ['artifact_sha256', 'dist/runtime/index.mjs', 'sha256:c3945c9bb6f2b8680852dfc25794b0a27a45879cb0890f3fd0e00801dc8f6ff8'],
+            ['manifest_sha256', 'integrity-manifest.json', 'sha256:5bc83873ff5995bc75aeb2caeb1e33beeceded8f40a14afe0f76931043ca996e'],
+            ['hosted_package_sha256', 'package.json', 'sha256:16a86f3390cbdc74410c2d9021db5e87f90be68c9cc957c98d88c05de0a0b496'],
+            ['hosted_lock_sha256', 'package-lock.json', 'sha256:d9c55529e4fc9d224eb02ec25a664d41c42386435985235d6cd8f1bfaa3c2ab3'],
           ]) {
             assert.equal(receipt[field], expected);
             assert.equal(hash(readFileSync(file)), expected);
           }
           assert.equal(git('status', '--porcelain').length, 0);
           assert.equal(git('ls-files', '--others').length, 0, 'including ignored source files');
-          console.log('STANDALONE_SOURCE_ACQUISITION_CI_OK: 53 acquired, 20 retained; no dependency adoption or authority');
+          console.log('STANDALONE_SOURCE_ACQUISITION_CI_OK: 53 acquired, 20 retained, 20 runtime packages aligned; no dependency adoption or authority');
           NODE
           npm run verify:source
           npm run build
           git diff --exit-code
       - name: Exercise acquisition denial and critical-guard regressions
         working-directory: consumer/risk-fork-hosted-mcp
-        run: node --test --test-name-pattern='offline standalone acquisition' test/package-artifact.test.mjs
+        run: node --test --test-name-pattern='offline standalone acquisition|runtime closure|hosted graph' test/package-artifact.test.mjs test/dependency-closure.test.mjs
 
   upstream-consumers:
     runs-on: ubuntu-latest
