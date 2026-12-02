@@ -11,7 +11,8 @@ qualification or grant provider authority.
 The SDK's upstream glob 14 dependency removes the affected glob/minimatch path
 tracked by GHSA-3g3m-2fjr-6pw4 and GHSA-g3hv-75wg-m249. Development qualification
 has its own private, engine-strict package and lockfile in `sdk-qualification/`.
-There are no E2B dependency overrides or audit exceptions. The core install does
+The original migration used no E2B dependency overrides; the later checkout-only
+tar repair below adds one exact override, with no audit exception. The core install does
 not install the optional peer automatically. Hosts choosing E2B must install the
 exact SDK on a supported runtime, audit their actual full dependency graph, and
 establish their own signed exact-byte closure binding.
@@ -23,7 +24,7 @@ core production runtime remains Node >=20 and does not install Undici.
 
 ## Exact 2.64.0 dependency closure
 
-The qualification lock contains the same 24 installed packages as 2.63.0.
+At the original migration, the qualification lock contained the same 24 installed packages as 2.63.0.
 Only `e2b` (2.63.0 to 2.64.0) and `@e2b/dockerfile-utils` (0.1.1 to 0.1.2)
 change package bytes. The raised connect/connect-web/glob dependency floors
 already match the existing locked resolutions; no package is added or removed.
@@ -90,3 +91,28 @@ owning revision after exact source, generated artifact, tamper refusal and
 historical schema checks. Integrations remains the hosted compatibility source;
 this alignment does not redirect a consumer to the standalone repository or
 establish a release, deployment or live-provider qualification.
+
+## December 2 qualification-only tar repair
+
+New upstream tar advisories caused the optional SDK audit to fail. Keep E2B
+2.64.0 exact and override only its qualification-root `tar` resolution from
+7.5.23 to 8.0.5. The latter requires Node >=22, within this graph's >=22.19
+floor. Its dependency removal reduces the locked graph from 24 to 20 packages;
+no other retained package version changes. The core's Node 20 graph and shared
+runtime/source bindings remain unchanged. No audit finding is suppressed.
+
+The real SDK template archive path is tested with synthetic external API effects
+and network-disabled uploads, including successful gzip/plain archives and
+failed-upload cleanup. Full SDK closure and loopback suites remain required.
+This major override is confined to this private development package, not a
+transitive installation policy for downstream hosts. It does not fix a host's
+plain E2B install or independently qualify tar extraction of hostile archives.
+
+The changed installed dependency tree has a different integrity hash. Future
+qualification must independently review and sign its exact closure; historical
+evidence and signatures are neither edited nor reusable. The live gate remains
+hard-false, and no provider template, sandbox or production release follows.
+
+References: [tar 8.0.5 release](https://github.com/isaacs/node-tar/releases/tag/v8.0.5),
+[tar package metadata](https://registry.npmjs.org/tar/8.0.5),
+[representative symlink advisory](https://github.com/advisories/GHSA-mhqm-9wj8-w7r4).
