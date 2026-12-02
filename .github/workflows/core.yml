@@ -257,6 +257,88 @@ jobs:
         run: npm run test:postgres
 
 
+  standalone-source-acquisition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      AGORAGENTIC_NO_SPEND: '1'
+      AGORAGENTIC_ALLOW_REAL_SPEND: '0'
+      AGORAGENTIC_ALLOW_NETWORK_CANARIES: '0'
+    steps:
+      # Keep the source checkout free of ignored dependencies and sibling repos.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: standalone
+          persist-credentials: false
+      - name: Acquire the exact reviewed owning builder
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Agoragentic/agoragentic-integrations
+          ref: 958dc6728c80250aedfd3c9c3e199a4bf05cbdb0
+          path: consumer
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: Install only the locked hosted builder graph
+        run: npm --prefix consumer/risk-fork-hosted-mcp ci --ignore-scripts --no-audit --no-fund
+      - name: Build the exact standalone checkout and verify the mixed-source receipt
+        working-directory: consumer/risk-fork-hosted-mcp
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 958dc6728c80250aedfd3c9c3e199a4bf05cbdb0
+          node scripts/build.mjs \
+            --standalone-checkout "$GITHUB_WORKSPACE/standalone" \
+            --standalone-commit "$GITHUB_SHA" > "$RUNNER_TEMP/risk-fork-acquisition.json"
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          import { createHash } from 'node:crypto';
+          import { execFileSync } from 'node:child_process';
+          import path from 'node:path';
+          const source = path.join(process.env.GITHUB_WORKSPACE, 'standalone');
+          const git = (...args) => execFileSync('git', ['-C', source, ...args]);
+          const hash = (bytes) => `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
+          const receipt = JSON.parse(readFileSync(path.join(process.env.RUNNER_TEMP, 'risk-fork-acquisition.json')));
+          const manifest = JSON.parse(readFileSync('integrity-manifest.json'));
+          const acquired = (record) => record.path.startsWith('risk-fork/') && record.path !== 'risk-fork/package.json';
+          assert.equal(receipt.schema, 'agoragentic.risk-fork-hosted-mcp.offline-acquisition.v1');
+          assert.equal(receipt.standalone.commit, process.env.GITHUB_SHA);
+          assert.equal(git('rev-parse', 'HEAD').toString().trim(), process.env.GITHUB_SHA);
+          assert.equal(receipt.standalone.tree, git('rev-parse', 'HEAD^{tree}').toString().trim());
+          assert.equal(receipt.standalone.repository_claim, 'Agoragentic/risk-fork');
+          assert.equal(receipt.standalone.remote_provenance_verified, false);
+          assert.equal(receipt.authority_granted, false);
+          assert.equal(receipt.standalone_dependency_graph_adopted, false);
+          assert.deepEqual(receipt.standalone.excluded_package_metadata, {
+            path: 'risk-fork/package.json', sha256: hash(git('show', 'HEAD:risk-fork/package.json')),
+            pg: '8.23.1', used_for_dependency_resolution: false,
+          });
+          assert.equal(receipt.acquired_sources.length, 53);
+          assert.equal(receipt.retained_integration_sources.length, 20);
+          assert.deepEqual(receipt.acquired_sources, manifest.reviewed_sources.filter(acquired));
+          assert.deepEqual(receipt.retained_integration_sources, manifest.reviewed_sources.filter((record) => !acquired(record)));
+          for (const [field, file, expected] of [
+            ['artifact_sha256', 'dist/runtime/index.mjs', 'sha256:468d81dad9bae9a4f810a8acbe5a9c578040cc1b9b02d33de9ebb64ac82dbb4e'],
+            ['manifest_sha256', 'integrity-manifest.json', 'sha256:8d41d347f1af35ee4b25248da1b9c140aede9736e60ab5340f8b37e9add6a941'],
+            ['hosted_package_sha256', 'package.json', 'sha256:5853dfc47c792c4596edf53154db4245e13984d6e22e8649e1f3e499e01afd08'],
+            ['hosted_lock_sha256', 'package-lock.json', 'sha256:242950eed12c17279b5b844ac21b14ee597ee62ba56e4d88addf55f4cbdbfe70'],
+          ]) {
+            assert.equal(receipt[field], expected);
+            assert.equal(hash(readFileSync(file)), expected);
+          }
+          assert.equal(git('status', '--porcelain').length, 0);
+          assert.equal(git('ls-files', '--others').length, 0, 'including ignored source files');
+          console.log('STANDALONE_SOURCE_ACQUISITION_CI_OK: 53 acquired, 20 retained; no dependency adoption or authority');
+          NODE
+          npm run verify:source
+          npm run build
+          git diff --exit-code
+      - name: Exercise acquisition denial and critical-guard regressions
+        working-directory: consumer/risk-fork-hosted-mcp
+        run: node --test --test-name-pattern='offline standalone acquisition' test/package-artifact.test.mjs
+
   upstream-consumers:
     runs-on: ubuntu-latest
     timeout-minutes: 10
