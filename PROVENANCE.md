@@ -89,9 +89,9 @@ and no publication, deployment, source-default cutover or activation is enabled.
 
 ## Current-owner source reconciliation and opt-in acquisition
 
-The current-owner source proof pins merged Integrations PR #620 at
-`8001c3fa5f8ce03f57d2f7d4cb597da94a984799` and its exact manifest digest
-`sha256:f8bea2f6bfde67d90637a2d80d46235d9c9d77bcf58d5ac9773d54e6a60a862b`.
+The current-owner source proof pins merged Integrations PR #621 at
+`9f5c350027ffe7ae3a149597c66ce2877174bfc8` and its exact manifest digest
+`sha256:cc16f76ef5781243532b757960cedf1374095aa99702e8b3d153a3e0e0a5a72d`.
 Its 128 shared source records include the managed-service source tree; all 54
 historical d34 pathnames remain a subset. Current standalone bytes are checked
 against this current manifest only. The historical d34 manifest, gateway,
@@ -99,13 +99,13 @@ package/lock, schema and demo/hosted behavior pins remain separate historical
 compatibility assertions; old d34 hashes are not applied to changed current
 source bytes.
 
-The opt-in builder acquisition now pins merged Integrations PR #620 at that
+The opt-in builder acquisition now pins merged Integrations PR #621 at that
 same exact revision. Its receipt binds 127 acquired standalone inputs and 20
 retained integration inputs, and the 20-record runtime dependency closure still
 matches the hosted graph. The exact generated runtime, manifest, hosted package
 and lock digests are respectively
-`sha256:60ad931d6a014ce26a821e9db0cad422acda9867f055c59177ff2f886f8f8848`,
-`sha256:f8bea2f6bfde67d90637a2d80d46235d9c9d77bcf58d5ac9773d54e6a60a862b`,
+`sha256:fbaaf87a491a176f3c05f29b0329d74938406cba9224c47682166c269211ae65`,
+`sha256:cc16f76ef5781243532b757960cedf1374095aa99702e8b3d153a3e0e0a5a72d`,
 `sha256:7fd98eafcf20ccbb592c2d393937ab78dae35b0b68abf198858d599c2bc02cde`,
 and
 `sha256:d9c55529e4fc9d224eb02ec25a664d41c42386435985235d6cd8f1bfaa3c2ab3`.
