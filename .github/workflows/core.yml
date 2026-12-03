@@ -151,6 +151,11 @@ jobs:
           npm --prefix risk-fork/sdk-qualification audit
       - name: Qualify exact SDK closure, binding, process gates and loopback contract
         run: npm --prefix risk-fork/sdk-qualification test
+      - name: Qualify managed SDK child effects in a provider-free isolated Linux lab
+        if: runner.os == 'Linux' && matrix.node-version == '24'
+        run: |
+          docker pull node@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f
+          bash risk-fork/scripts/test-managed-sdk-cleanup-linux.sh "$GITHUB_WORKSPACE"
       - name: Verify disabled client review writes and recovery on Windows
         if: runner.os == 'Windows'
         run: node --test risk-fork/test/client-adoption.test.mjs risk-fork/test/client-review-recovery.test.mjs
@@ -274,7 +279,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Agoragentic/agoragentic-integrations
-          ref: 246565a2ebfc5fd95cdf6856fa6b44b78d213c08
+          ref: 8001c3fa5f8ce03f57d2f7d4cb597da94a984799
           path: consumer
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -287,7 +292,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 246565a2ebfc5fd95cdf6856fa6b44b78d213c08
+          test "$(git rev-parse HEAD)" = 8001c3fa5f8ce03f57d2f7d4cb597da94a984799
           node scripts/build.mjs \
             --standalone-checkout "$GITHUB_WORKSPACE/standalone" \
             --standalone-commit "$GITHUB_SHA" > "$RUNNER_TEMP/risk-fork-acquisition.json"
@@ -356,13 +361,13 @@ jobs:
           const standaloneClosure = runtimeClosure(standaloneLock);
           assert.equal(Object.keys(standaloneClosure).length, 20);
           assert.deepEqual(runtimeClosure(hostedLock), standaloneClosure, 'exact standalone runtime closure must match');
-          assert.equal(receipt.acquired_sources.length, 126);
+          assert.equal(receipt.acquired_sources.length, 127);
           assert.equal(receipt.retained_integration_sources.length, 20);
           assert.deepEqual(receipt.acquired_sources, manifest.reviewed_sources.filter(acquired));
           assert.deepEqual(receipt.retained_integration_sources, manifest.reviewed_sources.filter((record) => !acquired(record)));
           for (const [field, file, expected] of [
-            ['artifact_sha256', 'dist/runtime/index.mjs', 'sha256:facc3fde29c9e59914e4393b67620af2f9fc8a74abb8aca1a706021a47244bae'],
-            ['manifest_sha256', 'integrity-manifest.json', 'sha256:89f64e64a5180a2a33049e8a0c34f4899e735b3fafa839c14a44fea51d1c99e5'],
+            ['artifact_sha256', 'dist/runtime/index.mjs', 'sha256:60ad931d6a014ce26a821e9db0cad422acda9867f055c59177ff2f886f8f8848'],
+            ['manifest_sha256', 'integrity-manifest.json', 'sha256:f8bea2f6bfde67d90637a2d80d46235d9c9d77bcf58d5ac9773d54e6a60a862b'],
             ['hosted_package_sha256', 'package.json', 'sha256:7fd98eafcf20ccbb592c2d393937ab78dae35b0b68abf198858d599c2bc02cde'],
             ['hosted_lock_sha256', 'package-lock.json', 'sha256:d9c55529e4fc9d224eb02ec25a664d41c42386435985235d6cd8f1bfaa3c2ab3'],
           ]) {
@@ -372,7 +377,7 @@ jobs:
           assert.equal(git('status', '--porcelain').length, 0);
           assert.equal(git('ls-files', '--others').length, 0, 'no untracked source files');
           assert.equal(git('status', '--porcelain=v1', '--untracked-files=all', '--ignored=matching').length, 0, 'including ignored source files');
-          console.log('STANDALONE_SOURCE_ACQUISITION_CI_OK: 126 acquired, 20 retained, 20 runtime packages aligned; no dependency adoption or authority');
+          console.log('STANDALONE_SOURCE_ACQUISITION_CI_OK: 127 acquired, 20 retained, 20 runtime packages aligned; no dependency adoption or authority');
           NODE
           npm run verify:source
           npm run build
@@ -404,7 +409,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Agoragentic/agoragentic-integrations
-          ref: 246565a2ebfc5fd95cdf6856fa6b44b78d213c08
+          ref: 8001c3fa5f8ce03f57d2f7d4cb597da94a984799
           path: .current-upstream
           persist-credentials: false
       - name: Install only locked upstream core test dependencies
