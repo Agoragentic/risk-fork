@@ -11,15 +11,20 @@ import { fileURLToPath } from 'node:url';
 
 const standalone = fileURLToPath(new URL('../../../', import.meta.url));
 const checkout = process.env.RISK_FORK_UPSTREAM_CHECKOUT;
-const revision = 'd34ed19818cc6426cc500d65e0fc7821fa4f00e0';
+const currentCheckout = process.env.RISK_FORK_CURRENT_UPSTREAM_CHECKOUT;
+const historicalRevision = 'd34ed19818cc6426cc500d65e0fc7821fa4f00e0';
+const currentRevision = '246565a2ebfc5fd95cdf6856fa6b44b78d213c08';
 const manifestPath = 'risk-fork-hosted-mcp/integrity-manifest.json';
-const manifestDigest = '8d41d347f1af35ee4b25248da1b9c140aede9736e60ab5340f8b37e9add6a941';
+const historicalManifestDigest = '8d41d347f1af35ee4b25248da1b9c140aede9736e60ab5340f8b37e9add6a941';
+const currentManifestDigest = '89f64e64a5180a2a33049e8a0c34f4899e735b3fafa839c14a44fea51d1c99e5';
 const gatewayDigest = 'sha256:7add1f82a164693fec07b9aecb97c25a5505ac0ff516d47d8603a975126f4de8';
 // Reviewed 2.64.0 migration retains the package file allowlist and optional
 // peer boundary. Demo and managed-runtime implementation remain checkout-only.
 const standalonePackageDigest = 'b9099b5f495b65e88d14b0b1397c5ed8a121d607f87c0732426089a00a58c1be';
 const standaloneLockDigest = '75c078d1c49a43f8cf7f3ab0bc92dc9cbc7265cd67957ad2c75ea43a54e5c708';
-const recursiveRoots = ['risk-fork/src', 'risk-fork/e2b-template', 'risk-fork/ops/postgres', 'transaction-assurance/src'];
+const historicalRoots = ['risk-fork/src', 'risk-fork/e2b-template', 'risk-fork/ops/postgres'];
+const currentRoots = [...historicalRoots, 'risk-fork/managed-service/src'];
+const standaloneRoots = [...currentRoots, 'transaction-assurance/src'];
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 // Match the hosted manifest's documented normalization, without normalizing lone CR.
@@ -59,21 +64,38 @@ async function exactFile(root, relative) {
   }
 }
 
-async function pinnedManifest(root) {
+async function pinnedManifest(root, digest) {
   const bytes = await exactFile(root, manifestPath);
-  assert.equal(hash(bytes), manifestDigest, 'exact upstream manifest required');
+  assert.equal(hash(bytes), digest, 'exact pinned source manifest required');
   return JSON.parse(bytes);
 }
 
-assert.ok(checkout && path.isAbsolute(checkout), 'Set RISK_FORK_UPSTREAM_CHECKOUT to the exact public compatibility checkout');
-assert.equal(await realpath(checkout), checkout, 'upstream checkout must be canonical');
-assert.equal(execFileSync('git', ['-C', checkout, 'rev-parse', 'HEAD'], { encoding: 'utf8', timeout: 10_000 }).trim(), revision);
-const manifest = await pinnedManifest(checkout);
-const shared = manifest.reviewed_sources.filter(({ path: name }) => (
+function assertCanonicalCheckout(root, variable) {
+  assert.ok(root && path.isAbsolute(root), `Set ${variable} to the exact public source checkout`);
+}
+
+async function assertPinnedCheckout(root, expectedRevision, variable, digest) {
+  assertCanonicalCheckout(root, variable);
+  assert.equal(await realpath(root), root, `${variable} must be canonical`);
+  assert.equal(execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8', timeout: 10_000 }).trim(), expectedRevision, 'exact pinned source revision required');
+  return pinnedManifest(root, digest);
+}
+
+const historicalManifest = await assertPinnedCheckout(checkout, historicalRevision, 'RISK_FORK_UPSTREAM_CHECKOUT', historicalManifestDigest);
+const currentManifest = await assertPinnedCheckout(currentCheckout, currentRevision, 'RISK_FORK_CURRENT_UPSTREAM_CHECKOUT', currentManifestDigest);
+const historicalShared = historicalManifest.reviewed_sources.filter(({ path: name }) => (
   (name.startsWith('risk-fork/') && name !== 'risk-fork/package.json')
   || name === 'transaction-assurance/src/canonical.mjs'
 ));
-assert.equal(shared.length, 54, 'closed shared-source inventory');
+const currentShared = currentManifest.reviewed_sources.filter(({ path: name }) => (
+  (name.startsWith('risk-fork/') && name !== 'risk-fork/package.json')
+  || name === 'transaction-assurance/src/canonical.mjs'
+));
+assert.equal(historicalShared.length, 54, 'historical closed shared-source inventory');
+assert.equal(currentShared.length, 127, 'current closed shared-source inventory');
+const historicalPaths = new Set(historicalShared.map(({ path: name }) => name));
+const currentPaths = new Set(currentShared.map(({ path: name }) => name));
+assert.ok([...historicalPaths].every((name) => currentPaths.has(name)), 'historical shared path set remains included in current source');
 
 async function filesBelow(root, relative) {
   const filename = path.join(root, relative);
@@ -92,11 +114,11 @@ async function filesBelow(root, relative) {
   return names.sort();
 }
 
-async function verifySharedSource(root) {
-  for (const directory of recursiveRoots) {
-    assert.deepEqual(await filesBelow(root, directory), shared.map(({ path: name }) => name).filter((name) => name.startsWith(`${directory}/`)).sort(), `shared inventory changed: ${directory}`);
+async function verifySharedSource(root, records, roots) {
+  for (const directory of roots) {
+    assert.deepEqual(await filesBelow(root, directory), records.map(({ path: name }) => name).filter((name) => name.startsWith(`${directory}/`)).sort(), `shared inventory changed: ${directory}`);
   }
-  for (const record of shared) {
+  for (const record of records) {
     const bytes = await exactFile(root, record.path);
     assert.equal(bytes.length, record.bytes, `shared bytes changed: ${record.path}`);
     assert.equal(`sha256:${hash(bytes)}`, record.sha256, `shared digest changed: ${record.path}`);
@@ -109,9 +131,9 @@ async function temporary(t) {
   return root;
 }
 
-async function sourceCopy(t) {
+async function sourceCopy(t, records = currentShared) {
   const root = await temporary(t);
-  for (const record of shared) {
+  for (const record of records) {
     const target = path.join(root, record.path);
     await mkdir(path.dirname(target), { recursive: true });
     await copyFile(path.join(standalone, record.path), target);
@@ -143,14 +165,33 @@ async function verifyStandalonePackage(root) {
   assert.deepEqual(lock.packages[''].peerDependencies, pkg.peerDependencies);
   assert.deepEqual(lock.packages[''].peerDependenciesMeta, pkg.peerDependenciesMeta);
   assert.equal(lock.packages['node_modules/pg'].version, '8.23.1');
-  const upstreamPackage = manifest.reviewed_sources.find((record) => record.path === 'risk-fork/package.json');
+  const upstreamPackage = historicalManifest.reviewed_sources.find((record) => record.path === 'risk-fork/package.json');
   assert.notEqual(`sha256:${hash(bytes)}`, upstreamPackage.sha256);
 }
 
-test('standalone shared sources match the pinned consumer; package closure remains divergent', async (t) => {
-  await verifySharedSource(standalone);
+test('current standalone sources match the pinned owning checkout; package closure remains separately reviewed', async (t) => {
+  await verifySharedSource(currentCheckout, currentShared, currentRoots);
+  await verifySharedSource(standalone, currentShared, standaloneRoots);
   await verifyStandalonePackage(standalone);
-  t.diagnostic('54 shared files match. The standalone package/pg graph differs; full hosted closure, cutover and runtime qualification remain unproven.');
+  t.diagnostic('127 current shared files match, including managed-service/src; the historical 54 pathnames remain a subset. Default consumer cutover and runtime qualification remain unproven.');
+});
+
+test('historical compatibility checkout remains exact without comparing its old bytes to current source', async () => {
+  await verifySharedSource(checkout, historicalShared, historicalRoots);
+  assert.ok([...historicalPaths].every((name) => currentPaths.has(name)));
+  const historicalGateway = await exactFile(checkout, 'mcp/risk-forkd.js');
+  assert.equal(`sha256:${hash(historicalGateway)}`, gatewayDigest, 'historical gateway bytes stay pinned');
+});
+
+test('current owner revision and manifest pins reject a different checkout or rewritten manifest', async (t) => {
+  await assert.rejects(
+    assertPinnedCheckout(checkout, currentRevision, 'RISK_FORK_CURRENT_UPSTREAM_CHECKOUT', currentManifestDigest),
+    /exact pinned source revision required/,
+  );
+  const root = await temporary(t);
+  await mkdir(path.dirname(path.join(root, manifestPath)), { recursive: true });
+  await writeFile(path.join(root, manifestPath), JSON.stringify({ ...currentManifest, reviewed_sources: [] }));
+  await assert.rejects(pinnedManifest(root, currentManifestDigest), /exact pinned source manifest required/);
 });
 
 test('historical E2B schema bytes retain their original qualification identities', async () => {
@@ -202,28 +243,40 @@ test('a package file-allowlist change requires renewed compatibility review', as
   await assert.rejects(verifyStandalonePackage(root), /standalone package change/);
 });
 
-test('shared-source proof rejects altered, missing, extra and redirected runtime files', async (t) => {
-  for (const mode of ['altered', 'missing', 'extra', 'redirected']) {
-    await t.test(mode, async (t) => {
-      const root = await sourceCopy(t);
-      const target = path.join(root, 'risk-fork/src/e2b-node-runtime.mjs');
-      if (mode === 'altered') await writeFile(target, `${await readFile(target, 'utf8')}\n// standalone drift\n`);
-      if (mode === 'missing') await rm(target);
-      if (mode === 'extra') await writeFile(path.join(root, 'risk-fork/src/unreviewed.mjs'), 'export const unreviewed = true;\n');
-      if (mode === 'redirected') {
-        await rm(target);
-        await symlink(path.join(standalone, 'risk-fork/src/e2b-node-runtime.mjs'), target);
-      }
-      await assert.rejects(verifySharedSource(root), /changed|non-regular|non-canonical|ENOENT/);
-    });
+test('current shared-source proof rejects altered, missing, extra and redirected runtime files in both source roots', async (t) => {
+  for (const directory of ['risk-fork/src', 'risk-fork/managed-service/src']) {
+    const relative = directory === 'risk-fork/src' ? `${directory}/e2b-node-runtime.mjs` : `${directory}/worker.mjs`;
+    for (const mode of ['altered', 'missing', 'extra', 'redirected-file', 'redirected-root']) {
+      await t.test(`${directory}:${mode}`, async (t) => {
+        if (mode === 'redirected-file' && process.platform === 'win32') {
+          t.skip('Windows file symlink creation requires a privilege not assumed by this test');
+          return;
+        }
+        const root = await sourceCopy(t);
+        const target = path.join(root, relative);
+        if (mode === 'altered') await writeFile(target, `${await readFile(target, 'utf8')}\n// standalone drift\n`);
+        if (mode === 'missing') await rm(target);
+        if (mode === 'extra') await writeFile(path.join(root, directory, 'unreviewed.mjs'), 'export const unreviewed = true;\n');
+        if (mode === 'redirected-file') {
+          await rm(target);
+          await symlink(path.join(standalone, relative), target);
+        }
+        if (mode === 'redirected-root') {
+          const sourceRoot = path.join(root, directory);
+          await rm(sourceRoot, { recursive: true });
+          await symlink(path.join(standalone, directory), sourceRoot, 'junction');
+        }
+        await assert.rejects(verifySharedSource(root, currentShared, standaloneRoots), /changed|non-regular|non-canonical|ENOENT/);
+      });
+    }
   }
 });
 
-test('rewriting the compatibility manifest cannot reauthorize changed source', async (t) => {
+test('rewriting the historical manifest cannot reauthorize changed source', async (t) => {
   const root = await temporary(t);
   await mkdir(path.dirname(path.join(root, manifestPath)), { recursive: true });
-  await writeFile(path.join(root, manifestPath), JSON.stringify({ ...manifest, reviewed_sources: [] }));
-  await assert.rejects(pinnedManifest(root), /exact upstream manifest required/);
+  await writeFile(path.join(root, manifestPath), JSON.stringify({ ...historicalManifest, reviewed_sources: [] }));
+  await assert.rejects(pinnedManifest(root, historicalManifestDigest), /exact pinned source manifest required/);
 });
 
 test('source normalization retains BOM and lone CR while rejecting invalid UTF-8', () => {
