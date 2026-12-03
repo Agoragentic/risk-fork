@@ -1,18 +1,28 @@
 # Separately supplied upstream integrations
 
 With `RISK_FORK_UPSTREAM_CHECKOUT` set to the canonical absolute checkout of
-`d34ed19818cc6426cc500d65e0fc7821fa4f00e0`, run from the repository root:
+historical compatibility commit `d34ed19818cc6426cc500d65e0fc7821fa4f00e0`
+and `RISK_FORK_CURRENT_UPSTREAM_CHECKOUT` set to the canonical absolute
+checkout of current owner commit `246565a2ebfc5fd95cdf6856fa6b44b78d213c08`,
+run from the repository root:
 
 ```sh
 node --test risk-fork/test/integration/compatibility-source.test.mjs
 ```
 
-This mandatory consumer-CI check binds 54 shared standalone files to the exact
-upstream hosted manifest, rejects changed/missing/extra/redirected runtime
-sources, and rejects a rewritten manifest. It uses the hosted builder's UTF-8
-CRLF-to-LF normalization, preserving lone CR and BOM bytes. The complete pinned
-manifest contains additional MCP/Transaction Assurance source outside this
-export; the shared-file comparison is not a complete hosted closure assertion.
+This mandatory consumer-CI check keeps two source lanes distinct. The historical
+d34 checkout retains its exact 54-path manifest, gateway, package/lock, schema,
+and demo/hosted behavior assertions. Those historical bytes are validated only
+against that historical checkout. The current standalone source is instead
+compared with the exact current-owner manifest: 127 shared records, including
+the complete `risk-fork/managed-service/src` inventory. All 54 historical path
+names must remain in the current set, but old d34 digests are never applied to
+changed current bytes. The current-source proof rejects a wrong owner revision,
+rewritten manifest, changed/missing/extra/redirected files in both source roots,
+and inventory changes. It uses the hosted builder's UTF-8 CRLF-to-LF
+normalization, preserving lone CR and BOM bytes. MCP/Transaction Assurance
+sources outside the selected shared export are not asserted as a complete hosted
+closure.
 
 The standalone package metadata and PostgreSQL runtime dependency intentionally
 differ from that old consumer (`pg` 8.23.1 versus 8.16.3). The check pins the
@@ -76,8 +86,8 @@ do not establish live E2B qualification, consumer cutover or operational authori
 ## Opt-in standalone source-acquisition qualification
 
 The separate `standalone-source-acquisition` CI job exercises the owning hosted
-builder from merged Integrations PR #613 at exact commit
-`2f0f2f05d96202b1f987f7613271b366a9e20df3`. It does not replace the pinned
+builder from merged Integrations PR #618 at exact commit
+`246565a2ebfc5fd95cdf6856fa6b44b78d213c08`. It does not replace the pinned
 `upstream-consumers` lane above. Two sibling checkouts keep dependencies, build
 outputs and the receipt outside the clean standalone source tree. The builder
 receives the exact event commit (`GITHUB_SHA`, the merge candidate for PRs), not
@@ -95,7 +105,7 @@ npm run verify:source
 
 The acquisition itself uses local Git objects, not fetch or package installation.
 CI setup still downloads public source and locked dependencies; it is not a
-network-isolated runner. The job checks the receipt's exact commit/tree, 53
+network-isolated runner. The job checks the receipt's exact commit/tree, 126
 acquired and 20 retained manifest records, excluded standalone package metadata,
 hosted package/lock digests, exact regenerated artifact/manifest digests, and all false
 authority/adoption claims. It verifies clean source state, reruns the ordinary
@@ -103,13 +113,15 @@ build and independent source verifier, and exercises the owning acquisition
 denial tests and four critical-guard mutations. It also reads standalone
 package/lock bytes from the exact Git commit and compares all 20 resolved core
 runtime package identities and required/optional dependency edges against the
-hosted lock. Missing, changed, or nested substitutions fail closed; the owning
-hosted dependency-closure tests exercise six such negative cases.
+hosted lock. The current manifest contains 127 shared source records. Missing,
+changed, or nested substitutions fail closed; the owning hosted
+dependency-closure tests exercise six such negative cases.
 
 This remains a mixed-source compatibility build: both compared runtime graphs
 now use `pg@8.23.1`, but standalone metadata is still excluded from resolution,
 and MCP/Transaction Assurance sources remain in integrations. The default
-builder and historical `d34ed198` consumer tests are unchanged. The receipt is
-local build evidence, not remote provenance,
+builder remains unchanged. Historical `d34ed198` gateway/demo/hosted behavior
+fixtures and package guards remain separate from the current-owner source proof.
+The receipt is local build evidence, not remote provenance,
 a release signature, provider qualification or permission to deploy. No provider
 credentials, allocation, publication, live interception or cutover is enabled.

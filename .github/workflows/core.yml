@@ -274,7 +274,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Agoragentic/agoragentic-integrations
-          ref: 2f0f2f05d96202b1f987f7613271b366a9e20df3
+          ref: 246565a2ebfc5fd95cdf6856fa6b44b78d213c08
           path: consumer
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -287,7 +287,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 2f0f2f05d96202b1f987f7613271b366a9e20df3
+          test "$(git rev-parse HEAD)" = 246565a2ebfc5fd95cdf6856fa6b44b78d213c08
           node scripts/build.mjs \
             --standalone-checkout "$GITHUB_WORKSPACE/standalone" \
             --standalone-commit "$GITHUB_SHA" > "$RUNNER_TEMP/risk-fork-acquisition.json"
@@ -356,22 +356,23 @@ jobs:
           const standaloneClosure = runtimeClosure(standaloneLock);
           assert.equal(Object.keys(standaloneClosure).length, 20);
           assert.deepEqual(runtimeClosure(hostedLock), standaloneClosure, 'exact standalone runtime closure must match');
-          assert.equal(receipt.acquired_sources.length, 53);
+          assert.equal(receipt.acquired_sources.length, 126);
           assert.equal(receipt.retained_integration_sources.length, 20);
           assert.deepEqual(receipt.acquired_sources, manifest.reviewed_sources.filter(acquired));
           assert.deepEqual(receipt.retained_integration_sources, manifest.reviewed_sources.filter((record) => !acquired(record)));
           for (const [field, file, expected] of [
-            ['artifact_sha256', 'dist/runtime/index.mjs', 'sha256:c3945c9bb6f2b8680852dfc25794b0a27a45879cb0890f3fd0e00801dc8f6ff8'],
-            ['manifest_sha256', 'integrity-manifest.json', 'sha256:5bc83873ff5995bc75aeb2caeb1e33beeceded8f40a14afe0f76931043ca996e'],
-            ['hosted_package_sha256', 'package.json', 'sha256:16a86f3390cbdc74410c2d9021db5e87f90be68c9cc957c98d88c05de0a0b496'],
+            ['artifact_sha256', 'dist/runtime/index.mjs', 'sha256:facc3fde29c9e59914e4393b67620af2f9fc8a74abb8aca1a706021a47244bae'],
+            ['manifest_sha256', 'integrity-manifest.json', 'sha256:89f64e64a5180a2a33049e8a0c34f4899e735b3fafa839c14a44fea51d1c99e5'],
+            ['hosted_package_sha256', 'package.json', 'sha256:7fd98eafcf20ccbb592c2d393937ab78dae35b0b68abf198858d599c2bc02cde'],
             ['hosted_lock_sha256', 'package-lock.json', 'sha256:d9c55529e4fc9d224eb02ec25a664d41c42386435985235d6cd8f1bfaa3c2ab3'],
           ]) {
             assert.equal(receipt[field], expected);
             assert.equal(hash(readFileSync(file)), expected);
           }
           assert.equal(git('status', '--porcelain').length, 0);
-          assert.equal(git('ls-files', '--others').length, 0, 'including ignored source files');
-          console.log('STANDALONE_SOURCE_ACQUISITION_CI_OK: 53 acquired, 20 retained, 20 runtime packages aligned; no dependency adoption or authority');
+          assert.equal(git('ls-files', '--others').length, 0, 'no untracked source files');
+          assert.equal(git('status', '--porcelain=v1', '--untracked-files=all', '--ignored=matching').length, 0, 'including ignored source files');
+          console.log('STANDALONE_SOURCE_ACQUISITION_CI_OK: 126 acquired, 20 retained, 20 runtime packages aligned; no dependency adoption or authority');
           NODE
           npm run verify:source
           npm run build
@@ -399,12 +400,20 @@ jobs:
           ref: d34ed19818cc6426cc500d65e0fc7821fa4f00e0
           path: .upstream
           persist-credentials: false
+      - name: Acquire exact current owning source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Agoragentic/agoragentic-integrations
+          ref: 246565a2ebfc5fd95cdf6856fa6b44b78d213c08
+          path: .current-upstream
+          persist-credentials: false
       - name: Install only locked upstream core test dependencies
         run: npm --prefix .upstream/risk-fork ci --ignore-scripts --no-audit --no-fund
       - name: Verify shared source, disabled client review and pinned consumer regressions
         shell: bash
         run: |
           export RISK_FORK_UPSTREAM_CHECKOUT="$GITHUB_WORKSPACE/.upstream"
+          export RISK_FORK_CURRENT_UPSTREAM_CHECKOUT="$GITHUB_WORKSPACE/.current-upstream"
           export RISK_FORK_HOSTED_BUNDLE="$GITHUB_WORKSPACE/.upstream/risk-fork-hosted-mcp/dist/runtime/index.mjs"
           node --test risk-fork/test/integration/compatibility-source.test.mjs
           npm --prefix risk-fork run test:integration:demo

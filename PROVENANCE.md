@@ -65,9 +65,10 @@ private evidence, credentials or dependencies were imported. This mirrors a
 source-only CLI; it does not demonstrate provider qualification, consumer cutover,
 deployment, release, spend or activation.
 
-## Opt-in acquisition and PostgreSQL graph alignment
+## Historical opt-in acquisition and PostgreSQL graph alignment
 
-The opt-in standalone acquisition lane now pins merged Integrations PR #613 at
+At that historical checkpoint, the opt-in standalone acquisition lane pinned
+merged Integrations PR #613 at
 `2f0f2f05d96202b1f987f7613271b366a9e20df3`. It retains PR #612's exact clean
 Git-checkout acquisition boundary and compares all 20 runtime dependency records
 and their edges against this standalone commit's package/lock bytes. Both graphs
@@ -82,6 +83,34 @@ and v2 manifest
 Its receipt binds 53 acquired standalone inputs and 20 retained integration
 inputs. Standalone package metadata remains excluded from dependency resolution;
 comparison does not mean adoption of its lockfile or a signed release claim.
-The default source route and compatibility mirror remain in place. No hosted
+The default source route and compatibility mirror remained in place. No hosted
 package, private wiring, provider authority or operational evidence is imported,
 and no publication, deployment, source-default cutover or activation is enabled.
+
+## Current-owner source reconciliation and opt-in acquisition
+
+The current-owner source proof pins merged Integrations PR #618 at
+`246565a2ebfc5fd95cdf6856fa6b44b78d213c08` and its existing manifest digest
+`sha256:89f64e64a5180a2a33049e8a0c34f4899e735b3fafa839c14a44fea51d1c99e5`.
+Its 127 shared source records include the managed-service source tree; all 54
+historical d34 pathnames remain a subset. Current standalone bytes are checked
+against this current manifest only. The historical d34 manifest, gateway,
+package/lock, schema and demo/hosted behavior pins remain separate historical
+compatibility assertions; old d34 hashes are not applied to changed current
+source bytes.
+
+The opt-in builder acquisition now pins merged Integrations PR #618 at that
+same exact revision. Its receipt binds 126 acquired standalone inputs and 20
+retained integration inputs, and the 20-record runtime dependency closure still
+matches the hosted graph. The exact generated runtime, manifest, hosted package
+and lock digests are respectively
+`sha256:facc3fde29c9e59914e4393b67620af2f9fc8a74abb8aca1a706021a47244bae`,
+`sha256:89f64e64a5180a2a33049e8a0c34f4899e735b3fafa839c14a44fea51d1c99e5`,
+`sha256:7fd98eafcf20ccbb592c2d393937ab78dae35b0b68abf198858d599c2bc02cde`,
+and
+`sha256:d9c55529e4fc9d224eb02ec25a664d41c42386435985235d6cd8f1bfaa3c2ab3`.
+Standalone package metadata remains excluded from dependency resolution, and
+the receipt does not authenticate remote provenance. Historical d34
+gateway/demo/hosted behavior fixtures and package guards remain separate; the
+current-source proof uses the current-owner manifest. No default-source cutover,
+publication, deployment, provider authority, or activation is enabled.
