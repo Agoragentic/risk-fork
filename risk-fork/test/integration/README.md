@@ -3,7 +3,7 @@
 With `RISK_FORK_UPSTREAM_CHECKOUT` set to the canonical absolute checkout of
 historical compatibility commit `d34ed19818cc6426cc500d65e0fc7821fa4f00e0`
 and `RISK_FORK_CURRENT_UPSTREAM_CHECKOUT` set to the canonical absolute
-checkout of current owner commit `8001c3fa5f8ce03f57d2f7d4cb597da94a984799`,
+checkout of current owner commit `9f5c350027ffe7ae3a149597c66ce2877174bfc8`,
 run from the repository root:
 
 ```sh
@@ -86,8 +86,8 @@ do not establish live E2B qualification, consumer cutover or operational authori
 ## Opt-in standalone source-acquisition qualification
 
 The separate `standalone-source-acquisition` CI job exercises the owning hosted
-builder from merged Integrations PR #620 at exact commit
-`8001c3fa5f8ce03f57d2f7d4cb597da94a984799`. It does not replace the pinned
+builder from merged Integrations PR #621 at exact commit
+`9f5c350027ffe7ae3a149597c66ce2877174bfc8`. It does not replace the pinned
 `upstream-consumers` lane above. Two sibling checkouts keep dependencies, build
 outputs and the receipt outside the clean standalone source tree. The builder
 receives the exact event commit (`GITHUB_SHA`, the merge candidate for PRs), not

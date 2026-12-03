@@ -279,7 +279,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Agoragentic/agoragentic-integrations
-          ref: 8001c3fa5f8ce03f57d2f7d4cb597da94a984799
+          ref: 9f5c350027ffe7ae3a149597c66ce2877174bfc8
           path: consumer
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -292,7 +292,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 8001c3fa5f8ce03f57d2f7d4cb597da94a984799
+          test "$(git rev-parse HEAD)" = 9f5c350027ffe7ae3a149597c66ce2877174bfc8
           node scripts/build.mjs \
             --standalone-checkout "$GITHUB_WORKSPACE/standalone" \
             --standalone-commit "$GITHUB_SHA" > "$RUNNER_TEMP/risk-fork-acquisition.json"
@@ -366,8 +366,8 @@ jobs:
           assert.deepEqual(receipt.acquired_sources, manifest.reviewed_sources.filter(acquired));
           assert.deepEqual(receipt.retained_integration_sources, manifest.reviewed_sources.filter((record) => !acquired(record)));
           for (const [field, file, expected] of [
-            ['artifact_sha256', 'dist/runtime/index.mjs', 'sha256:60ad931d6a014ce26a821e9db0cad422acda9867f055c59177ff2f886f8f8848'],
-            ['manifest_sha256', 'integrity-manifest.json', 'sha256:f8bea2f6bfde67d90637a2d80d46235d9c9d77bcf58d5ac9773d54e6a60a862b'],
+            ['artifact_sha256', 'dist/runtime/index.mjs', 'sha256:fbaaf87a491a176f3c05f29b0329d74938406cba9224c47682166c269211ae65'],
+            ['manifest_sha256', 'integrity-manifest.json', 'sha256:cc16f76ef5781243532b757960cedf1374095aa99702e8b3d153a3e0e0a5a72d'],
             ['hosted_package_sha256', 'package.json', 'sha256:7fd98eafcf20ccbb592c2d393937ab78dae35b0b68abf198858d599c2bc02cde'],
             ['hosted_lock_sha256', 'package-lock.json', 'sha256:d9c55529e4fc9d224eb02ec25a664d41c42386435985235d6cd8f1bfaa3c2ab3'],
           ]) {
@@ -409,7 +409,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Agoragentic/agoragentic-integrations
-          ref: 8001c3fa5f8ce03f57d2f7d4cb597da94a984799
+          ref: 9f5c350027ffe7ae3a149597c66ce2877174bfc8
           path: .current-upstream
           persist-credentials: false
       - name: Install only locked upstream core test dependencies
