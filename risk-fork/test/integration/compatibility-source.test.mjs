@@ -13,10 +13,10 @@ const standalone = fileURLToPath(new URL('../../../', import.meta.url));
 const checkout = process.env.RISK_FORK_UPSTREAM_CHECKOUT;
 const currentCheckout = process.env.RISK_FORK_CURRENT_UPSTREAM_CHECKOUT;
 const historicalRevision = 'd34ed19818cc6426cc500d65e0fc7821fa4f00e0';
-const currentRevision = '246565a2ebfc5fd95cdf6856fa6b44b78d213c08';
+const currentRevision = '6fa1d390a9a2a8565c4a96b36b6909a560dc527f';
 const manifestPath = 'risk-fork-hosted-mcp/integrity-manifest.json';
 const historicalManifestDigest = '8d41d347f1af35ee4b25248da1b9c140aede9736e60ab5340f8b37e9add6a941';
-const currentManifestDigest = '89f64e64a5180a2a33049e8a0c34f4899e735b3fafa839c14a44fea51d1c99e5';
+const currentManifestDigest = '85f785692ce0bfb2f57b6c2e7134aac2a71711557d8dbf916fd926553718d28d';
 const gatewayDigest = 'sha256:7add1f82a164693fec07b9aecb97c25a5505ac0ff516d47d8603a975126f4de8';
 // Reviewed 2.64.0 migration retains the package file allowlist and optional
 // peer boundary. Demo and managed-runtime implementation remain checkout-only.
@@ -92,7 +92,7 @@ const currentShared = currentManifest.reviewed_sources.filter(({ path: name }) =
   || name === 'transaction-assurance/src/canonical.mjs'
 ));
 assert.equal(historicalShared.length, 54, 'historical closed shared-source inventory');
-assert.equal(currentShared.length, 127, 'current closed shared-source inventory');
+assert.equal(currentShared.length, 128, 'current closed shared-source inventory');
 const historicalPaths = new Set(historicalShared.map(({ path: name }) => name));
 const currentPaths = new Set(currentShared.map(({ path: name }) => name));
 assert.ok([...historicalPaths].every((name) => currentPaths.has(name)), 'historical shared path set remains included in current source');
@@ -173,7 +173,7 @@ test('current standalone sources match the pinned owning checkout; package closu
   await verifySharedSource(currentCheckout, currentShared, currentRoots);
   await verifySharedSource(standalone, currentShared, standaloneRoots);
   await verifyStandalonePackage(standalone);
-  t.diagnostic('127 current shared files match, including managed-service/src; the historical 54 pathnames remain a subset. Default consumer cutover and runtime qualification remain unproven.');
+  t.diagnostic('128 current shared files match, including managed-service/src; the historical 54 pathnames remain a subset. Default consumer cutover and runtime qualification remain unproven.');
 });
 
 test('historical compatibility checkout remains exact without comparing its old bytes to current source', async () => {
