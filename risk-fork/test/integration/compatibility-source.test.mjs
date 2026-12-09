@@ -13,10 +13,10 @@ const standalone = fileURLToPath(new URL('../../../', import.meta.url));
 const checkout = process.env.RISK_FORK_UPSTREAM_CHECKOUT;
 const currentCheckout = process.env.RISK_FORK_CURRENT_UPSTREAM_CHECKOUT;
 const historicalRevision = 'd34ed19818cc6426cc500d65e0fc7821fa4f00e0';
-const currentRevision = 'e5cf5ed0026908a31fd51e8433a8f6fe1adef6e0';
+const currentRevision = 'f5f5975bad1d3db2ddf41822fdee760b0eb8f1b8';
 const manifestPath = 'risk-fork-hosted-mcp/integrity-manifest.json';
 const historicalManifestDigest = '8d41d347f1af35ee4b25248da1b9c140aede9736e60ab5340f8b37e9add6a941';
-const currentManifestDigest = '868105169f03d38d7acd454962001785c0be38b18d39ca6bfe06abd22527083a';
+const currentManifestDigest = 'b39c29614feb8f6418175e1ea11aabdcfdebd51727aa7935686ecf8e55ec9e65';
 const gatewayDigest = 'sha256:7add1f82a164693fec07b9aecb97c25a5505ac0ff516d47d8603a975126f4de8';
 // Reviewed 2.64.0 migration retains the package file allowlist and optional
 // peer boundary. Demo and managed-runtime implementation remain checkout-only.
