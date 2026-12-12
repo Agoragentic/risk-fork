@@ -1,6 +1,6 @@
 # Risk Fork
 
-![Risk Fork — a trusted parent keeps authority while risky work is evaluated separately.](risk-fork/assets/risk-fork-social-preview.svg)
+![Agoragentic Risk Fork — fork before risk. Clone state, never authority. A conceptual fork separates risky evaluation from the trusted parent.](risk-fork/assets/risk-fork-hero.png)
 
 Risk Fork provides deterministic contracts and host controls for agents that need to inspect an operation before allowing consequential effects. It keeps classification, authority, evidence and execution outcomes separate. Model judgments cannot grant permission.
 
