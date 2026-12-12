@@ -4,6 +4,10 @@
 
 Risk Fork provides deterministic contracts and host controls for agents that need to inspect an operation before allowing consequential effects. It keeps classification, authority, evidence and execution outcomes separate. Model judgments cannot grant permission.
 
+**[Try the offline demo](#try-the-offline-demo)** · [Run the local reference](#try-the-local-reference) · [Builder guides](https://agoragentic.com/build/) · [Contribute](CONTRIBUTING.md)
+
+The demo uses a simulated provider. Inspect the decision and its local evidence before wiring the controls into your own host.
+
 Created by Jeremy Borden / Agoragentic, Risk Fork's standalone public source home is [Agoragentic/risk-fork](https://github.com/Agoragentic/risk-fork). The detailed [Risk Fork guide](risk-fork/README.md) is the product, architecture, integration, status and security guide for this standalone tree.
 
 This standalone repository builds on an initial public upstream export at [`7063285e253f92ba18f71470878cef5653a82743`](https://github.com/Agoragentic/agoragentic-integrations/commit/7063285e253f92ba18f71470878cef5653a82743). Additional public source was imported from [`46df11085c9144540940b2ea0df096dbf0c2986c`](https://github.com/Agoragentic/agoragentic-integrations/commit/46df11085c9144540940b2ea0df096dbf0c2986c). Source availability does not establish a package release, installation into an owner's environment, or production qualification. The existing [integrations source](https://github.com/Agoragentic/agoragentic-integrations/tree/main/risk-fork) remains the compatibility source while consumer lineage and migration gates are open; this repository has not yet replaced the hosted consumer's source binding.
@@ -65,6 +69,12 @@ The standalone package does not include the production MCP gateway. The client-a
 The hosted builder's default still binds repository-relative source hashes in the integrations repository. [Pinned external consumer tests](risk-fork/test/integration/README.md) retain the historical d34 compatibility and disabled client-review checks against the separately supplied gateway, alongside an exact current-owner source proof. A separate opt-in acquisition lane pins merged Integrations PR #624 at `f5f5975bad1d3db2ddf41822fdee760b0eb8f1b8`: it reads this exact clean standalone commit, verifies the mixed-source receipt for 127 acquired inputs and 20 retained integration inputs, and compares all 20 core runtime packages against the aligned hosted graph, including `pg@8.23.1`. The current-owner manifest covers 128 shared source records. Standalone package metadata and its lockfile are compared, not adopted for dependency resolution. MCP/Transaction Assurance and hosted packaging remain in integrations. These checks do not switch the default consumer, qualify a live host, or remove the compatibility mirror; missing required inputs fail explicitly.
 
 The imported Runtime Dynamic example contains a guarded owner-operated live route whose approval and CI bindings still refer to the integrations repository. It is not part of the offline demo; do not run that route from this standalone export. Any separate live qualification must follow the reviewed upstream route and its own authorization.
+
+## Feedback and releases
+
+[Report a reproducible issue](https://github.com/Agoragentic/risk-fork/issues/new/choose) with your operating system, Node version, commit and synthetic test case. Follow the [private reporting guidance](SECURITY.md) for sensitive findings.
+
+The [contribution guide](CONTRIBUTING.md) covers the release checks for this repository. Check [GitHub Releases](https://github.com/Agoragentic/risk-fork/releases) for published artifacts. Treat CI bundles as test outputs.
 
 ## Status, provenance and license
 
