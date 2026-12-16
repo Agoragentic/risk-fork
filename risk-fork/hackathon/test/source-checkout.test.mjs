@@ -85,9 +85,16 @@ test('a clean source copy starts after the locked local dependency tree is made 
 
   await cp(riskForkRoot, copyRoot, {
     recursive: true,
-    filter: (source) => path.resolve(source) !== path.resolve(sourceModules),
+    // A developer checkout may contain a large, unrelated nested SDK install. Keep
+    // this fixture source-only: every node_modules directory is supplied by
+    // the explicit locked-root junction below, never copied into the temp tree.
+    filter: (source) => path.basename(source) !== 'node_modules',
   });
   await assert.rejects(lstat(copiedModules), (error) => error?.code === 'ENOENT');
+  await assert.rejects(
+    lstat(path.join(copyRoot, 'sdk-qualification', 'node_modules')),
+    (error) => error?.code === 'ENOENT',
+  );
   await symlink(sourceModules, copiedModules, process.platform === 'win32' ? 'junction' : 'dir');
   modulesLinked = true;
 

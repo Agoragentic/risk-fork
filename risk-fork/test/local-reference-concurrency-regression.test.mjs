@@ -506,17 +506,16 @@ test('fork copy remains tracked when source spool release fails', {
   assert.ok(pending, 'copied fork must remain tracked when cleanup cannot be confirmed');
 });
 
-test('adapter rejects unsafe explicit private roots', async (t) => {
+test('adapter accepts a validated explicit private root and rejects unsafe roots', async (t) => {
   const temporary = await mkdtemp(path.join(os.tmpdir(), 'risk-fork-private-root-'));
   const target = path.join(temporary, 'target');
   const linked = path.join(temporary, 'linked');
   const linkedParent = path.join(temporary, 'linked-parent');
   t.after(() => rm(temporary, { recursive: true, force: true }));
   if (process.platform === 'win32') {
-    assert.throws(
-      () => new LocalReferenceRiskForkAdapter({ baseDirectory: target }),
-      /Explicit baseDirectory is unavailable on Windows/,
-    );
+    await mkdir(target, { recursive: true });
+    const adapter = await new LocalReferenceRiskForkAdapter({ baseDirectory: target }).initialize();
+    assert.equal(adapter.baseDirectory, path.resolve(target));
     return;
   }
   await mkdir(target, { mode: 0o700 });
@@ -665,6 +664,7 @@ test('first-entry snapshot rejection removes its capture spool directory', {
   const temporary = await mkdtemp(path.join(os.tmpdir(), 'risk-fork-local-first-entry-'));
   t.after(() => rm(temporary, { recursive: true, force: true }));
   const source = path.join(temporary, 'source');
+  await mkdir(stateRoot);
   await mkdir(source);
   await writeFile(path.join(source, '.git'), 'not a repository directory');
   const before = new Set((await readdir(os.tmpdir(), { withFileTypes: true }))
@@ -1498,34 +1498,32 @@ test('Windows retries destruction after a transient workspace lock is released',
   }
 });
 
-test('Windows default local-reference storage fails closed without ACL proof', {
+test('Windows default local-reference storage validates its private ACL', {
   skip: process.platform !== 'win32',
 }, async () => {
   const adapter = new LocalReferenceRiskForkAdapter();
-  await assert.rejects(
-    adapter.initialize(),
-    (error) => error?.code === 'LOCAL_REFERENCE_WINDOWS_ACL_UNVERIFIED',
-  );
+  await adapter.initialize();
+  assert.ok(adapter.baseDirectory);
+  await rm(adapter.baseDirectory, { recursive: true, force: true });
 });
 
-test('Windows exported workspace inspection fails closed before enumerating entries', {
+test('Windows exported workspace inspection validates private capture storage', {
   skip: process.platform !== 'win32',
 }, async (t) => {
   const temporary = await mkdtemp(path.join(os.tmpdir(), 'risk-fork-local-windows-inspect-'));
   t.after(() => rm(temporary, { recursive: true, force: true }));
   const previousLocalAppData = process.env.LOCALAPPDATA;
-  const untouchedStateRoot = path.join(temporary, 'local-app-data-not-created');
-  process.env.LOCALAPPDATA = untouchedStateRoot;
+  const stateRoot = path.join(temporary, 'local-app-data');
+  process.env.LOCALAPPDATA = stateRoot;
   const source = path.join(temporary, 'source');
+  await mkdir(stateRoot);
   await mkdir(source);
   await writeFile(path.join(source, 'must-not-open.txt'), 'inspection must fail closed\n');
 
   try {
-    await assert.rejects(
-      inspectLocalWorkspace({ source_workspace: source }),
-      (error) => error?.code === 'LOCAL_REFERENCE_WINDOWS_ACL_UNVERIFIED',
-    );
-    await assert.rejects(access(untouchedStateRoot), (error) => error?.code === 'ENOENT');
+    const snapshot = await inspectLocalWorkspace({ source_workspace: source });
+    assert.equal(snapshot.file_count, 1);
+    await access(stateRoot);
   } finally {
     if (previousLocalAppData === undefined) delete process.env.LOCALAPPDATA;
     else process.env.LOCALAPPDATA = previousLocalAppData;

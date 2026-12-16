@@ -241,6 +241,13 @@ function makeDemoReceipt({
   cleanupStatus,
   exitCode,
 }) {
+  const protectionScope = {
+    host: 'risk-fork-hackathon-demo',
+    operation: scenario.risk_input?.mcp_phase ?? null,
+    status: 'demo',
+    enforcement: 'synthetic-only',
+    live_traffic_protected: false,
+  };
   const draft = createDemoTruth({
     schema: DEMO_RECEIPT_SCHEMA,
     run_id: runId,
@@ -253,6 +260,7 @@ function makeDemoReceipt({
     core_receipt_verified: coreReceiptVerified === true,
     cleanup_status: cleanupStatus,
     exit_code: exitCode,
+    protection_scope: protectionScope,
     verified: true,
     demo_receipt_hash: null,
   });
@@ -670,6 +678,13 @@ function baseComponent({ scenario, plan, runId }) {
     provider_profile: scenario.provider_profile ?? 'local-reference',
     provider_label: scenario.provider_profile === 'fake-e2b' ? FAKE_E2B_DEMO_LABEL : null,
     product_claim: RISK_FORK_HACKATHON_PRODUCT_CLAIM,
+    protection_scope: {
+      host: 'risk-fork-hackathon-demo',
+      operation: scenario.risk_input?.mcp_phase ?? null,
+      status: 'demo',
+      enforcement: 'synthetic-only',
+      live_traffic_protected: false,
+    },
     decision: cleanSummary(plan),
     parent_state_hash: null,
     parent_state_hash_before: null,
