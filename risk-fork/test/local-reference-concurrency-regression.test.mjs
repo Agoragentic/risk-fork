@@ -664,7 +664,6 @@ test('first-entry snapshot rejection removes its capture spool directory', {
   const temporary = await mkdtemp(path.join(os.tmpdir(), 'risk-fork-local-first-entry-'));
   t.after(() => rm(temporary, { recursive: true, force: true }));
   const source = path.join(temporary, 'source');
-  await mkdir(stateRoot);
   await mkdir(source);
   await writeFile(path.join(source, '.git'), 'not a repository directory');
   const before = new Set((await readdir(os.tmpdir(), { withFileTypes: true }))
