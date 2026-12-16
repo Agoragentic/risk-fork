@@ -7,10 +7,9 @@ path to see it work, or the host integration path to develop an adapter.
 ## Run the local reference
 
 The standalone core includes an offline local reference and framework examples.
-The locked development graph requires Node >=20.18.1. Run the local reference
-with a private state root. Windows is supported when the adapter can validate
-current-user ownership, private DACLs and reparse-safe paths; it fails closed
-when those checks cannot be completed.
+The locked development graph requires Node >=20.18.1. Run the local reference on
+a POSIX host with a private state root; native Windows local-reference storage
+is unavailable pending ACL/reparse qualification.
 
 ```sh
 export TMPDIR="$(cd "${TMPDIR:-/tmp}" && pwd -P)"

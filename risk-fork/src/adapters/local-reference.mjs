@@ -68,57 +68,6 @@ const PRIVATE_STATE_DIRECTORY_NAME = 'agoragentic-risk-fork';
 const CAPTURE_SPOOL_DIRECTORY_NAME = 'capture-spools';
 const ADAPTER_MARKER_NAME = '.adapter-owner-v1';
 const ADAPTER_MARKER_SCHEMA = 'agoragentic.risk-fork.adapter-owner.v1';
-
-// Windows has no useful POSIX mode bits.  Keep the local reference usable on
-// Windows only when the directory's DACL can be inspected and is owned by the
-// current user.  Read-only access for system/admin or other principals is
-// acceptable; non-owner write/delete access and deny ACEs are not.
-async function verifyWindowsPrivateAcl(directory) {
-  if (process.platform !== 'win32') return;
-  const resolved = path.resolve(directory);
-  const check = new Promise((resolve, reject) => {
-    const script = "$ErrorActionPreference='Stop'; $a=[System.IO.Directory]::GetAccessControl($env:RISK_FORK_ACL_PATH); $sid=[System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value; $owner=([System.Security.Principal.NTAccount]$a.Owner).Translate([System.Security.Principal.SecurityIdentifier]).Value; $e=@($a.Access | ForEach-Object { $s=$_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value; [pscustomobject]@{sid=$s; rights=[int]$_.FileSystemRights; type=[string]$_.AccessControlType} }); [pscustomobject]@{owner=$owner; current=$sid; entries=$e} | ConvertTo-Json -Compress";
-    const child = spawn('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', script], {
-      windowsHide: true,
-      env: { ...process.env, RISK_FORK_ACL_PATH: resolved },
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    let stdout = '';
-    let stderr = '';
-    const timeout = setTimeout(() => {
-      child.kill();
-      reject(new Error(`Windows ACL inspection timed out for ${resolved}`));
-    }, 10_000);
-    child.stdout.setEncoding('utf8');
-    child.stderr.setEncoding('utf8');
-    child.stdout.on('data', (chunk) => { stdout += chunk; });
-    child.stderr.on('data', (chunk) => { stderr += chunk; });
-    child.once('error', (error) => { clearTimeout(timeout); reject(error); });
-    child.once('close', (code) => {
-      clearTimeout(timeout);
-      if (code !== 0) return reject(new Error(`Windows ACL inspection failed for ${resolved}: ${stderr.trim()}`));
-      try { resolve(JSON.parse(stdout)); } catch (error) { reject(new Error(`Windows ACL inspection returned invalid data for ${resolved}: ${error.message}`)); }
-    });
-  });
-  try {
-    const acl = await check;
-    if (acl.owner !== acl.current || !Array.isArray(acl.entries)) throw new Error(`Windows ACL owner is not the current user: ${resolved}`);
-    const system = 'S-1-5-18';
-    const administrators = 'S-1-5-32-544';
-    for (const entry of acl.entries) {
-      if (entry.type !== 'Allow') throw new Error(`Windows ACL contains a deny entry: ${resolved}`);
-      const privileged = entry.sid === acl.current || entry.sid === system || entry.sid === administrators;
-      const rights = Number(entry.rights);
-      const writeMask = 0x00000116 | 0x00000004 | 0x00000002 | 0x00000040 | 0x00000010 | 0x00010000;
-      if (!privileged && (rights & writeMask) !== 0) throw new Error(`Windows ACL grants write access to another principal: ${resolved}`);
-    }
-    return acl;
-  } catch (error) {
-    const wrapped = new Error(`Risk Fork Windows private ACL validation failed for ${resolved}: ${error.message}`);
-    wrapped.code = 'LOCAL_REFERENCE_WINDOWS_ACL_UNSAFE';
-    throw wrapped;
-  }
-}
 // Open the path before inspecting its metadata.  On POSIX, O_NOFOLLOW and
 // O_NONBLOCK prevent a replacement symlink/FIFO from being followed or
 // blocking the capture.  Windows does not expose those flags; the descriptor
@@ -301,12 +250,17 @@ async function ensurePrivateDirectory(directory, { create = true, requirePrivate
 }
 
 async function createDefaultAdapterDirectory() {
+  if (process.platform === 'win32') {
+    const error = new Error(
+      'Risk Fork local reference storage is unavailable on Windows until exact private ACL and reparse-point validation is implemented',
+    );
+    error.code = 'LOCAL_REFERENCE_WINDOWS_ACL_UNVERIFIED';
+    throw error;
+  }
   const parent = await ensurePrivateDirectory(
     path.join(await ensureDefaultStateRoot(), PRIVATE_STATE_DIRECTORY_NAME),
   );
-  await verifyWindowsPrivateAcl(parent);
   const adapter = await mkdtemp(path.join(parent, 'adapter-'));
-  await verifyWindowsPrivateAcl(adapter);
   return ensurePrivateDirectory(adapter, { create: false });
 }
 
@@ -591,7 +545,11 @@ async function enumerateWorkspace(root, {
   testAfterRead = null,
   captureRoot = null,
 }) {
-  await verifyWindowsPrivateAcl(root);
+  if (process.platform === 'win32') {
+    const error = new Error('Local workspace enumeration is unavailable on Windows until private storage ACL and reparse-point safety are verified');
+    error.code = 'LOCAL_REFERENCE_WINDOWS_ACL_UNVERIFIED';
+    throw error;
+  }
   const workspaceRoot = await realpath(root);
   const resolvedCaptureRoot = captureRoot
     ? await ensurePrivateDirectory(captureRoot, { create: false })
@@ -618,7 +576,6 @@ async function enumerateWorkspace(root, {
   let totalBytes = 0;
 
   async function visit(directory, prefix = '', expectedIdentity = null) {
-    await verifyWindowsPrivateAcl(directory);
     const directoryBefore = await lstat(directory, { bigint: true });
     if (!directoryBefore.isDirectory()) {
       throw new Error(`Workspace directory changed while it was being captured: ${prefix || '.'}`);
@@ -814,6 +771,11 @@ export async function __testReleaseCapturedContent(records) {
 }
 
 export async function inspectLocalWorkspace(input = {}) {
+  if (process.platform === 'win32') {
+    const error = new Error('Local workspace enumeration is unavailable on Windows until private storage ACL and reparse-point safety are verified');
+    error.code = 'LOCAL_REFERENCE_WINDOWS_ACL_UNVERIFIED';
+    throw error;
+  }
   const sourceWorkspace = path.resolve(requireString(input.source_workspace, 'source_workspace'));
   const info = await lstat(sourceWorkspace);
   if (info.isSymbolicLink() || !info.isDirectory()) {
@@ -1195,6 +1157,11 @@ export class LocalReferenceRiskForkAdapter extends RiskForkProvider {
     this.baseDirectory = options.baseDirectory
       ? path.resolve(options.baseDirectory)
       : null;
+    if (process.platform === 'win32' && this.baseDirectory) {
+      throw new Error(
+        'Explicit baseDirectory is unavailable on Windows until private ACL ownership can be proven; omit baseDirectory to use the private default root',
+      );
+    }
     this.captureRoot = null;
     this.maxFiles = boundedInteger(options.maxFiles ?? 2_000, 'maxFiles', { min: 1, max: 100_000 });
     this.maxBytes = boundedInteger(
@@ -1230,7 +1197,6 @@ export class LocalReferenceRiskForkAdapter extends RiskForkProvider {
       this.baseDirectory = await createDefaultAdapterDirectory();
     } else {
       await ensurePrivateDirectory(this.baseDirectory, { create: false });
-      await verifyWindowsPrivateAcl(this.baseDirectory);
     }
     this.captureRoot = await ensurePrivateDirectory(
       path.join(this.baseDirectory, CAPTURE_SPOOL_DIRECTORY_NAME),
