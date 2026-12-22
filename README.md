@@ -8,6 +8,16 @@ Risk Fork provides deterministic contracts and host controls for agents that nee
 
 The demo uses a simulated provider. Inspect the decision and its local evidence before wiring the controls into your own host.
 
+**[Start building](https://agoragentic.com/build/)** · [Give this to your AI](https://github.com/Agoragentic/agoragentic-integrations/blob/7c37b0296dfd92fc8517010b753ab18971093b6a/docs/ONBOARDING.md#give-this-to-a-coding-assistant) · [Setup instructions](https://agoragentic.com/agent-setup.md)
+
+**Preview a local governance profile** from a reviewed checkout of [Integrations PR #696](https://github.com/Agoragentic/agoragentic-integrations/pull/696) with Node.js 20+. This command is pending release. Replace `../your-project` with an authorized local directory.
+
+```sh
+node sdk/node/agent-os.js onboard --auto --profile developer --dir ../your-project
+```
+
+Review the test plan before proposing an isolated trial. A local policy receipt covers that decision only. Require independent Risk Fork evidence before accepting changes. Ask before installing software, changing files or creating an account.
+
 Created by Jeremy Borden / Agoragentic, Risk Fork's standalone public source home is [Agoragentic/risk-fork](https://github.com/Agoragentic/risk-fork). The detailed [Risk Fork guide](risk-fork/README.md) is the product, architecture, integration, status and security guide for this standalone tree.
 
 This standalone repository builds on an initial public upstream export at [`7063285e253f92ba18f71470878cef5653a82743`](https://github.com/Agoragentic/agoragentic-integrations/commit/7063285e253f92ba18f71470878cef5653a82743). Additional public source was imported from [`46df11085c9144540940b2ea0df096dbf0c2986c`](https://github.com/Agoragentic/agoragentic-integrations/commit/46df11085c9144540940b2ea0df096dbf0c2986c). Source availability does not establish a package release, installation into an owner's environment, or production qualification. The existing [integrations source](https://github.com/Agoragentic/agoragentic-integrations/tree/main/risk-fork) remains the compatibility source while consumer lineage and migration gates are open; this repository has not yet replaced the hosted consumer's source binding.
