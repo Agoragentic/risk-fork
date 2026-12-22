@@ -98,6 +98,16 @@ async function createQuarantine(handle) {
   return quarantine;
 }
 
+test('demo receipts identify the host, operation and bounded protection scope', async () => {
+  const result = await createDemoEngine().run('low-read-only');
+  assert.equal(result.protection_scope.host, 'risk-fork-hackathon-demo');
+  assert.equal(result.protection_scope.status, 'demo');
+  assert.equal(result.protection_scope.enforcement, 'synthetic-only');
+  assert.equal(result.protection_scope.live_traffic_protected, false);
+  assert.equal(result.demo_receipt.protection_scope.host, result.protection_scope.host);
+  assert.equal(result.demo_receipt.protection_scope.operation, result.protection_scope.operation);
+});
+
 async function assertQuarantineAdmissionBlocked({
   result,
   expectedCodes,
