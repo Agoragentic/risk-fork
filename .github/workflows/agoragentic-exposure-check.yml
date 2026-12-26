@@ -19,7 +19,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: Agoragentic/agoragentic-integrations/security/repository-exposure@63118ff4000ea2cf6424ea6495ec31a1014c8306
+      - uses: Agoragentic/agoragentic-integrations/security/repository-exposure@aa5d18b8edee5d2e4ecc458db159f9e828f21a91
         with:
           base: ${{ github.event.pull_request.base.sha || github.event.before }}
           head: ${{ github.event.pull_request.head.sha || github.sha }}
